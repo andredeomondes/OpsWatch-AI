@@ -1,0 +1,2 @@
+- [OpsWatch product scope](opswatch-product-scope.md) — keep OpsWatch an investigation layer for small engineering teams, not a replacement observability stack.
+- [Package install coordination](package-install-coordination.md) — avoid running package changes concurrently with design-agent edits to the same artifact manifest.
