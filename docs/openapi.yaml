@@ -1,0 +1,690 @@
+openapi: 3.0.3
+info:
+  title: OpsWatch AI Go API
+  version: 0.1.0
+  description: Contrato da instalação self-hosted. O campo x-roles indica os papéis aceitos.
+servers:
+  - url: /api
+paths:
+  /healthz:
+    get:
+      summary: "Verificar processo"
+      security: []
+      responses:
+        '200': {"description":"Operação concluída","content":{"application/json":{"schema":{"type":"object","required":["status"],"properties":{"status":{"type":"string","enum":["ok"]}}}}}}
+  /readyz:
+    get:
+      summary: "Verificar banco"
+      security: []
+      responses:
+        '200': {"description":"Operação concluída","content":{"application/json":{"schema":{"type":"object","required":["status"],"properties":{"status":{"type":"string","enum":["ok"]}}}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+  /setup/status:
+    get:
+      summary: "Consultar instalação"
+      security: []
+      responses:
+        '200': {"description":"Operação concluída","content":{"application/json":{"schema":{"type":"object","required":["initialized"],"properties":{"initialized":{"type":"boolean"}}}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+  /setup/bootstrap:
+    post:
+      summary: "Criar primeiro administrador"
+      security: []
+      parameters: [{"name":"Origin","in":"header","required":true,"schema":{"type":"string"},"description":"Origem configurada em OPSWATCH_ORIGIN."}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Bootstrap"}}}}
+      responses:
+        '201': {"description":"Operação concluída","content":{"application/json":{"schema":{"$ref":"#/components/schemas/User"}}},"headers":{"Set-Cookie":{"schema":{"type":"string"},"description":"Sessão da instalação. Em HTTPS usa __Host-opswatch_session."}}}
+        '400': {"description":"Entrada inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '403': {"description":"Acesso, política ou origem recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '409': {"description":"Conflito de estado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '415': {"description":"Tipo de conteúdo inválido","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '429': {"description":"Limite de requisições","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"headers":{"Retry-After":{"schema":{"type":"string"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+  /auth/login:
+    post:
+      summary: "Criar sessão"
+      security: []
+      parameters: [{"name":"Origin","in":"header","required":true,"schema":{"type":"string"},"description":"Origem configurada em OPSWATCH_ORIGIN."}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Login"}}}}
+      responses:
+        '200': {"description":"Operação concluída","content":{"application/json":{"schema":{"$ref":"#/components/schemas/User"}}},"headers":{"Set-Cookie":{"schema":{"type":"string"},"description":"Sessão da instalação. Em HTTPS usa __Host-opswatch_session."}}}
+        '400': {"description":"Entrada inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '403': {"description":"Acesso, política ou origem recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '415': {"description":"Tipo de conteúdo inválido","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '429': {"description":"Limite de requisições","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"headers":{"Retry-After":{"schema":{"type":"string"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+  /auth/logout:
+    post:
+      summary: "Encerrar sessão atual"
+      security: []
+      parameters: [{"name":"Origin","in":"header","required":true,"schema":{"type":"string"},"description":"Origem configurada em OPSWATCH_ORIGIN."}]
+      responses:
+        '204': {"description":"Operação concluída","headers":{"Set-Cookie":{"schema":{"type":"string"},"description":"Sessão da instalação. Em HTTPS usa __Host-opswatch_session."}}}
+        '403': {"description":"Acesso, política ou origem recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+  /auth/session:
+    get:
+      summary: "Consultar sessão"
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator","Member","Viewer"]
+      responses:
+        '200': {"description":"Operação concluída","content":{"application/json":{"schema":{"$ref":"#/components/schemas/User"}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+  /auth/password:
+    post:
+      summary: "Trocar a própria senha e revogar sessões"
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator","Member","Viewer"]
+      parameters: [{"name":"Origin","in":"header","required":true,"schema":{"type":"string"},"description":"Origem configurada em OPSWATCH_ORIGIN."}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/PasswordChange"}}}}
+      responses:
+        '204': {"description":"Operação concluída","headers":{"Set-Cookie":{"schema":{"type":"string"},"description":"Sessão da instalação. Em HTTPS usa __Host-opswatch_session."}}}
+        '400': {"description":"Entrada inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '403': {"description":"Acesso, política ou origem recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '415': {"description":"Tipo de conteúdo inválido","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '429': {"description":"Limite de requisições","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"headers":{"Retry-After":{"schema":{"type":"string"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+  /admin/users:
+    get:
+      summary: "Listar contas"
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator"]
+      responses:
+        '200': {"description":"Operação concluída","content":{"application/json":{"schema":{"type":"array","items":{"$ref":"#/components/schemas/Account"}}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '403': {"description":"Acesso, política ou origem recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+    post:
+      summary: "Criar conta"
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator"]
+      parameters: [{"name":"Origin","in":"header","required":true,"schema":{"type":"string"},"description":"Origem configurada em OPSWATCH_ORIGIN."}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/CreateAccount"}}}}
+      responses:
+        '201': {"description":"Operação concluída","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Account"}}}}
+        '400': {"description":"Entrada inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '403': {"description":"Acesso, política ou origem recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '409': {"description":"Conflito de estado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '415': {"description":"Tipo de conteúdo inválido","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '429': {"description":"Limite de requisições","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"headers":{"Retry-After":{"schema":{"type":"string"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+  /admin/users/{id}:
+    patch:
+      summary: "Alterar papel, estado, senha ou revogar sessões"
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator"]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"integer","format":"int64","minimum":1}},{"name":"Origin","in":"header","required":true,"schema":{"type":"string"},"description":"Origem configurada em OPSWATCH_ORIGIN."}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AccountChange"}}}}
+      responses:
+        '200': {"description":"Operação concluída","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Account"}}}}
+        '400': {"description":"Entrada inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '403': {"description":"Acesso, política ou origem recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '404': {"description":"Recurso não encontrado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '409': {"description":"Conflito de estado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '415': {"description":"Tipo de conteúdo inválido","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '429': {"description":"Limite de requisições","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"headers":{"Retry-After":{"schema":{"type":"string"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+  /sources:
+    get:
+      summary: "Listar sources"
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator","Member","Viewer"]
+      responses:
+        '200': {"description":"Operação concluída","content":{"application/json":{"schema":{"type":"array","items":{"$ref":"#/components/schemas/Source"}}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+    post:
+      summary: "Criar sources"
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator"]
+      parameters: [{"name":"Origin","in":"header","required":true,"schema":{"type":"string"},"description":"Origem configurada em OPSWATCH_ORIGIN."}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/SourceInput"}}}}
+      responses:
+        '201': {"description":"Operação concluída","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Source"}}}}
+        '400': {"description":"Entrada inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '403': {"description":"Acesso, política ou origem recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '404': {"description":"Recurso não encontrado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '415': {"description":"Tipo de conteúdo inválido","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '422': {"description":"Configuração ou entidade recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+  /sources/{id}:
+    get:
+      summary: "Consultar sources"
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator","Member","Viewer"]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"integer","format":"int64","minimum":1}}]
+      responses:
+        '200': {"description":"Operação concluída","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Source"}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '404': {"description":"Recurso não encontrado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+    put:
+      summary: "Editar sources"
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator"]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"integer","format":"int64","minimum":1}},{"name":"Origin","in":"header","required":true,"schema":{"type":"string"},"description":"Origem configurada em OPSWATCH_ORIGIN."}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/SourceInput"}}}}
+      responses:
+        '200': {"description":"Operação concluída","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Source"}}}}
+        '400': {"description":"Entrada inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '403': {"description":"Acesso, política ou origem recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '404': {"description":"Recurso não encontrado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '415': {"description":"Tipo de conteúdo inválido","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '422': {"description":"Configuração ou entidade recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+  /services:
+    get:
+      summary: "Listar services"
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator","Member","Viewer"]
+      responses:
+        '200': {"description":"Operação concluída","content":{"application/json":{"schema":{"type":"array","items":{"$ref":"#/components/schemas/Service"}}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+    post:
+      summary: "Criar services"
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator"]
+      parameters: [{"name":"Origin","in":"header","required":true,"schema":{"type":"string"},"description":"Origem configurada em OPSWATCH_ORIGIN."}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ServiceInput"}}}}
+      responses:
+        '201': {"description":"Operação concluída","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Service"}}}}
+        '400': {"description":"Entrada inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '403': {"description":"Acesso, política ou origem recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '404': {"description":"Recurso não encontrado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '415': {"description":"Tipo de conteúdo inválido","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '422': {"description":"Configuração ou entidade recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+  /services/{id}:
+    get:
+      summary: "Consultar services"
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator","Member","Viewer"]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"integer","format":"int64","minimum":1}}]
+      responses:
+        '200': {"description":"Operação concluída","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Service"}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '404': {"description":"Recurso não encontrado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+    put:
+      summary: "Editar services"
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator"]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"integer","format":"int64","minimum":1}},{"name":"Origin","in":"header","required":true,"schema":{"type":"string"},"description":"Origem configurada em OPSWATCH_ORIGIN."}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ServiceInput"}}}}
+      responses:
+        '200': {"description":"Operação concluída","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Service"}}}}
+        '400': {"description":"Entrada inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '403': {"description":"Acesso, política ou origem recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '404': {"description":"Recurso não encontrado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '415': {"description":"Tipo de conteúdo inválido","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '422': {"description":"Configuração ou entidade recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+  /sources/{id}/test:
+    post:
+      summary: "Testar conexão com fonte"
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator"]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"integer","format":"int64","minimum":1}},{"name":"Origin","in":"header","required":true,"schema":{"type":"string"},"description":"Origem configurada em OPSWATCH_ORIGIN."}]
+      responses:
+        '200': {"description":"Operação concluída","content":{"application/json":{"schema":{"type":"object","required":["status","durationMs"],"properties":{"status":{"type":"string","enum":["connected"]},"durationMs":{"type":"integer","format":"int64"}}}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '403': {"description":"Acesso, política ou origem recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '404': {"description":"Recurso não encontrado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '409': {"description":"Conflito de estado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '422': {"description":"Configuração ou entidade recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '502': {"description":"Falha upstream","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '504': {"description":"Tempo limite upstream","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+  /sources/{id}/preview:
+    post:
+      summary: "Consultar prévia de uma fonte salva"
+      description: "Um objeto vazio lista até 20 nomes. Um label exato retorna até cinco logs Loki dos últimos 15 minutos."
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator"]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"integer","format":"int64","minimum":1}},{"name":"Origin","in":"header","required":true,"schema":{"type":"string"},"description":"Origem configurada em OPSWATCH_ORIGIN."}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","additionalProperties":false,"properties":{"labelName":{"type":"string","maxLength":128},"labelValue":{"type":"string","maxLength":256}}}}}}
+      responses:
+        '200': {"description":"Prévia dos últimos 15 minutos","content":{"application/json":{"schema":{"type":"object","required":["names","logs"],"properties":{"names":{"type":"array","maxItems":20,"items":{"type":"string"}},"logs":{"type":"array","maxItems":5,"items":{"type":"object","required":["time","line"],"properties":{"time":{"type":"string","format":"date-time"},"line":{"type":"string"}}}}}}}}}
+        '400': {"description":"Entrada inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '401': {"description":"Sessão inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '403': {"description":"Acesso ou origem recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '404': {"description":"Recurso não encontrado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '415': {"description":"Envio precisa estar em JSON","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '422': {"description":"Fonte ou filtro recusado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '502': {"description":"Falha upstream","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '504': {"description":"Tempo limite upstream","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+  /services/{id}/archive:
+    put:
+      summary: "Arquivar ou reativar serviço"
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator"]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"integer","format":"int64","minimum":1}},{"name":"Origin","in":"header","required":true,"schema":{"type":"string"},"description":"Origem configurada em OPSWATCH_ORIGIN."}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","required":["archived"],"properties":{"archived":{"type":"boolean"}}}}}}
+      responses:
+        '204': {"description":"Operação concluída"}
+        '400': {"description":"Entrada inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '403': {"description":"Acesso, política ou origem recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '404': {"description":"Recurso não encontrado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '415': {"description":"Tipo de conteúdo inválido","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '422': {"description":"Configuração ou entidade recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+  /services/{id}/telemetry:
+    get:
+      summary: "Consultar telemetria"
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator","Member","Viewer"]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"integer","format":"int64","minimum":1}},{"name":"kind","in":"query","schema":{"type":"string","enum":["prometheus","loki"]},"required":true},{"name":"range","in":"query","schema":{"type":"string","enum":["15m","1h","6h","24h"]}}]
+      responses:
+        '200': {"description":"Operação concluída","content":{"application/json":{"schema":{"oneOf":[{"type":"object","required":["metric","points"],"properties":{"metric":{"type":"string"},"points":{"type":"array","items":{"type":"object","required":["time","value"],"properties":{"time":{"type":"number"},"value":{"type":"number"}}}}}},{"type":"object","required":["logs","limitReached"],"properties":{"logs":{"type":"array","items":{"type":"object","required":["time","line"],"properties":{"time":{"type":"string","format":"date-time"},"line":{"type":"string"}}}},"limitReached":{"type":"boolean"}}}]}}}}
+        '400': {"description":"Entrada inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '404': {"description":"Recurso não encontrado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '409': {"description":"Conflito de estado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '422': {"description":"Configuração ou entidade recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '502': {"description":"Falha upstream","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '504': {"description":"Tempo limite upstream","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+  /incidents:
+    get:
+      summary: "Listar incidentes"
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator","Member","Viewer"]
+      parameters: [{"name":"before","in":"query","schema":{"type":"integer","format":"int64"}}]
+      responses:
+        '200': {"description":"Operação concluída","content":{"application/json":{"schema":{"type":"object","required":["items","nextBefore"],"properties":{"items":{"type":"array","items":{"$ref":"#/components/schemas/Incident"}},"nextBefore":{"type":"integer","format":"int64","nullable":true}}}}}}
+        '400': {"description":"Entrada inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+  /incidents/{id}:
+    get:
+      summary: "Consultar incidente"
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator","Member","Viewer"]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"integer","format":"int64","minimum":1}}]
+      responses:
+        '200': {"description":"Operação concluída","content":{"application/json":{"schema":{"$ref":"#/components/schemas/IncidentDetail"}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '404': {"description":"Recurso não encontrado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+  /incidents/{id}/history:
+    get:
+      summary: "Listar histórico"
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator","Member","Viewer"]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"integer","format":"int64","minimum":1}},{"name":"before","in":"query","schema":{"type":"integer","format":"int64"}}]
+      responses:
+        '200': {"description":"Operação concluída","content":{"application/json":{"schema":{"type":"object","required":["items","nextBefore"],"properties":{"items":{"type":"array","items":{"$ref":"#/components/schemas/IncidentEvent"}},"nextBefore":{"type":"integer","format":"int64","nullable":true}}}}}}
+        '400': {"description":"Entrada inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '404': {"description":"Recurso não encontrado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+  /incidents/assignees:
+    get:
+      summary: "Listar responsáveis disponíveis"
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator","Member"]
+      responses:
+        '200': {"description":"Operação concluída","content":{"application/json":{"schema":{"type":"array","items":{"type":"object","required":["id","name"],"properties":{"id":{"type":"integer","format":"int64"},"name":{"type":"string"}}}}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '403': {"description":"Acesso, política ou origem recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+  /incidents/{id}/status:
+    put:
+      summary: "Alterar incidente"
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator","Member"]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"integer","format":"int64","minimum":1}},{"name":"Origin","in":"header","required":true,"schema":{"type":"string"},"description":"Origem configurada em OPSWATCH_ORIGIN."}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","required":["status"],"properties":{"status":{"type":"string"}}}}}}
+      responses:
+        '204': {"description":"Operação concluída"}
+        '400': {"description":"Entrada inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '403': {"description":"Acesso, política ou origem recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '404': {"description":"Recurso não encontrado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '409': {"description":"Conflito de estado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '415': {"description":"Tipo de conteúdo inválido","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '422': {"description":"Configuração ou entidade recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+  /incidents/{id}/assignee:
+    put:
+      summary: "Alterar incidente"
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator","Member"]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"integer","format":"int64","minimum":1}},{"name":"Origin","in":"header","required":true,"schema":{"type":"string"},"description":"Origem configurada em OPSWATCH_ORIGIN."}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","required":["assigneeId"],"properties":{"assigneeId":{"type":"integer","format":"int64","nullable":true}}}}}}
+      responses:
+        '204': {"description":"Operação concluída"}
+        '400': {"description":"Entrada inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '403': {"description":"Acesso, política ou origem recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '404': {"description":"Recurso não encontrado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '409': {"description":"Conflito de estado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '415': {"description":"Tipo de conteúdo inválido","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '422': {"description":"Configuração ou entidade recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+  /incidents/{id}/notes:
+    post:
+      summary: "Alterar incidente"
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator","Member"]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"integer","format":"int64","minimum":1}},{"name":"Origin","in":"header","required":true,"schema":{"type":"string"},"description":"Origem configurada em OPSWATCH_ORIGIN."}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","required":["note"],"properties":{"note":{"type":"string"}}}}}}
+      responses:
+        '204': {"description":"Operação concluída"}
+        '400': {"description":"Entrada inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '403': {"description":"Acesso, política ou origem recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '404': {"description":"Recurso não encontrado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '409': {"description":"Conflito de estado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '415': {"description":"Tipo de conteúdo inválido","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '422': {"description":"Configuração ou entidade recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+  /investigations:
+    get:
+      summary: "Listar investigações"
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator","Member","Viewer"]
+      parameters: [{"name":"before","in":"query","schema":{"type":"integer","format":"int64"}},{"name":"incidentId","in":"query","schema":{"type":"integer","format":"int64"}}]
+      responses:
+        '200': {"description":"Operação concluída","content":{"application/json":{"schema":{"type":"object","required":["items","nextBefore"],"properties":{"items":{"type":"array","items":{"$ref":"#/components/schemas/Investigation"}},"nextBefore":{"type":"integer","format":"int64","nullable":true}}}}}}
+        '400': {"description":"Entrada inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+    post:
+      summary: "Criar investigação"
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator","Member"]
+      parameters: [{"name":"Origin","in":"header","required":true,"schema":{"type":"string"},"description":"Origem configurada em OPSWATCH_ORIGIN."}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"type":"object","required":["incidentId"],"properties":{"incidentId":{"type":"integer","format":"int64"}}}}}}
+      responses:
+        '200': {"description":"Investigação ativa existente","content":{"application/json":{"schema":{"type":"object","required":["id"],"properties":{"id":{"type":"integer","format":"int64"}}}}}}
+        '201': {"description":"Operação concluída","content":{"application/json":{"schema":{"type":"object","required":["id"],"properties":{"id":{"type":"integer","format":"int64"}}}}}}
+        '400': {"description":"Entrada inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '403': {"description":"Acesso, política ou origem recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '404': {"description":"Recurso não encontrado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '409': {"description":"Conflito de estado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '415': {"description":"Tipo de conteúdo inválido","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '422': {"description":"Configuração ou entidade recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+  /investigations/{id}:
+    get:
+      summary: "Consultar investigação"
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator","Member","Viewer"]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"integer","format":"int64","minimum":1}}]
+      responses:
+        '200': {"description":"Operação concluída","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Investigation"}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '404': {"description":"Recurso não encontrado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+  /investigations/{id}/progress:
+    get:
+      summary: "Consultar progress"
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator","Member","Viewer"]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"integer","format":"int64","minimum":1}}]
+      responses:
+        '200': {"description":"Operação concluída","content":{"application/json":{"schema":{"type":"array","items":{"$ref":"#/components/schemas/Checkpoint"}}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '404': {"description":"Recurso não encontrado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+  /investigations/{id}/events:
+    get:
+      summary: "Consultar events"
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator","Member","Viewer"]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"integer","format":"int64","minimum":1}},{"name":"before","in":"query","schema":{"type":"integer","format":"int64"}}]
+      responses:
+        '200': {"description":"Operação concluída","content":{"application/json":{"schema":{"type":"object","required":["items","nextBefore"],"properties":{"items":{"type":"array","items":{"$ref":"#/components/schemas/InvestigationEvent"}},"nextBefore":{"type":"integer","format":"int64","nullable":true}}}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '404': {"description":"Recurso não encontrado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+  /investigations/{id}/evidence:
+    get:
+      summary: "Consultar evidence"
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator","Member","Viewer"]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"integer","format":"int64","minimum":1}}]
+      responses:
+        '200': {"description":"Operação concluída","content":{"application/json":{"schema":{"type":"array","items":{"$ref":"#/components/schemas/Evidence"}}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '404': {"description":"Recurso não encontrado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+  /investigations/{id}/analysis:
+    get:
+      summary: "Consultar analysis"
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator","Member","Viewer"]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"integer","format":"int64","minimum":1}}]
+      responses:
+        '200': {"description":"Operação concluída","content":{"application/json":{"schema":{"type":"object","required":["report","attempts"],"properties":{"report":{"$ref":"#/components/schemas/Report"},"attempts":{"type":"array","items":{"$ref":"#/components/schemas/Attempt"}}}}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '404': {"description":"Recurso não encontrado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+  /investigations/{id}/cancel:
+    post:
+      summary: "Alterar execução"
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator","Member"]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"integer","format":"int64","minimum":1}},{"name":"Origin","in":"header","required":true,"schema":{"type":"string"},"description":"Origem configurada em OPSWATCH_ORIGIN."}]
+      responses:
+        '204': {"description":"Operação concluída"}
+        '400': {"description":"Entrada inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '403': {"description":"Acesso, política ou origem recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '404': {"description":"Recurso não encontrado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '409': {"description":"Conflito de estado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '415': {"description":"Tipo de conteúdo inválido","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '422': {"description":"Configuração ou entidade recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+  /investigations/{id}/resume:
+    post:
+      summary: "Alterar execução"
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator","Member"]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"integer","format":"int64","minimum":1}},{"name":"Origin","in":"header","required":true,"schema":{"type":"string"},"description":"Origem configurada em OPSWATCH_ORIGIN."}]
+      responses:
+        '204': {"description":"Operação concluída"}
+        '400': {"description":"Entrada inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '403': {"description":"Acesso, política ou origem recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '404': {"description":"Recurso não encontrado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '409': {"description":"Conflito de estado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '415': {"description":"Tipo de conteúdo inválido","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '422': {"description":"Configuração ou entidade recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+  /investigations/privacy:
+    get:
+      summary: "Consultar política"
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator"]
+      responses:
+        '200': {"description":"Operação concluída","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Privacy"}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '403': {"description":"Acesso, política ou origem recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+    put:
+      summary: "Alterar política"
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator"]
+      parameters: [{"name":"Origin","in":"header","required":true,"schema":{"type":"string"},"description":"Origem configurada em OPSWATCH_ORIGIN."}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/Privacy"}}}}
+      responses:
+        '200': {"description":"Operação concluída","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Privacy"}}}}
+        '400': {"description":"Entrada inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '403': {"description":"Acesso, política ou origem recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '404': {"description":"Recurso não encontrado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '409': {"description":"Conflito de estado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '415': {"description":"Tipo de conteúdo inválido","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '422': {"description":"Configuração ou entidade recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+  /investigations/privacy/audit:
+    get:
+      summary: "Listar auditoria de privacidade"
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator"]
+      parameters: [{"name":"before","in":"query","schema":{"type":"integer","format":"int64"}}]
+      responses:
+        '200': {"description":"Operação concluída","content":{"application/json":{"schema":{"type":"object","required":["items","nextBefore"],"properties":{"items":{"type":"array","items":{"$ref":"#/components/schemas/PrivacyAudit"}},"nextBefore":{"type":"integer","format":"int64","nullable":true}}}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '403': {"description":"Acesso, política ou origem recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+  /ai/providers:
+    get:
+      summary: "Listar provedores"
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator"]
+      responses:
+        '200': {"description":"Operação concluída","content":{"application/json":{"schema":{"type":"array","items":{"$ref":"#/components/schemas/Provider"}}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '403': {"description":"Acesso, política ou origem recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+    post:
+      summary: "Cadastrar provedor"
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator"]
+      parameters: [{"name":"Origin","in":"header","required":true,"schema":{"type":"string"},"description":"Origem configurada em OPSWATCH_ORIGIN."}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ProviderInput"}}}}
+      responses:
+        '201': {"description":"Operação concluída","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Provider"}}}}
+        '400': {"description":"Entrada inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '403': {"description":"Acesso, política ou origem recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '404': {"description":"Recurso não encontrado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '409': {"description":"Conflito de estado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '415': {"description":"Tipo de conteúdo inválido","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '422': {"description":"Configuração ou entidade recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+  /ai/providers/{id}:
+    put:
+      summary: "Alterar configuração de provedor"
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator"]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"integer","format":"int64","minimum":1}},{"name":"Origin","in":"header","required":true,"schema":{"type":"string"},"description":"Origem configurada em OPSWATCH_ORIGIN."}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ProviderInput"}}}}
+      responses:
+        '200': {"description":"Operação concluída","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Provider"}}}}
+        '400': {"description":"Entrada inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '403': {"description":"Acesso, política ou origem recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '404': {"description":"Recurso não encontrado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '409': {"description":"Conflito de estado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '415': {"description":"Tipo de conteúdo inválido","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '422': {"description":"Configuração ou entidade recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+  /ai/providers/{id}/models:
+    post:
+      summary: "Descobrir modelos"
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator"]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"integer","format":"int64","minimum":1}},{"name":"Origin","in":"header","required":true,"schema":{"type":"string"},"description":"Origem configurada em OPSWATCH_ORIGIN."}]
+      responses:
+        '200': {"description":"Operação concluída","content":{"application/json":{"schema":{"type":"array","items":{"$ref":"#/components/schemas/AIModel"}}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '403': {"description":"Acesso, política ou origem recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '404': {"description":"Recurso não encontrado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '409': {"description":"Conflito de estado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '422': {"description":"Configuração ou entidade recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '429': {"description":"Limite de requisições","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"headers":{"Retry-After":{"schema":{"type":"string"}}}}
+        '502': {"description":"Falha upstream","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+  /ai/providers/{id}/test:
+    post:
+      summary: "Verificar modelo"
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator"]
+      parameters: [{"name":"id","in":"path","required":true,"schema":{"type":"integer","format":"int64","minimum":1}},{"name":"Origin","in":"header","required":true,"schema":{"type":"string"},"description":"Origem configurada em OPSWATCH_ORIGIN."}]
+      responses:
+        '200': {"description":"Operação concluída","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Provider"}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '403': {"description":"Acesso, política ou origem recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '404': {"description":"Recurso não encontrado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '409': {"description":"Conflito de estado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '422': {"description":"Configuração ou entidade recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '429': {"description":"Limite de requisições","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}},"headers":{"Retry-After":{"schema":{"type":"string"}}}}
+        '502': {"description":"Falha upstream","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+  /ai/settings:
+    get:
+      summary: "Consultar roteamento"
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator"]
+      responses:
+        '200': {"description":"Operação concluída","content":{"application/json":{"schema":{"$ref":"#/components/schemas/AISettings"}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '403': {"description":"Acesso, política ou origem recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+    put:
+      summary: "Alterar roteamento"
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator"]
+      parameters: [{"name":"Origin","in":"header","required":true,"schema":{"type":"string"},"description":"Origem configurada em OPSWATCH_ORIGIN."}]
+      requestBody: {"required":true,"content":{"application/json":{"schema":{"$ref":"#/components/schemas/AISettings"}}}}
+      responses:
+        '200': {"description":"Operação concluída","content":{"application/json":{"schema":{"$ref":"#/components/schemas/AISettings"}}}}
+        '400': {"description":"Entrada inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '403': {"description":"Acesso, política ou origem recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '404': {"description":"Recurso não encontrado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '409': {"description":"Conflito de estado","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '415': {"description":"Tipo de conteúdo inválido","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '422': {"description":"Configuração ou entidade recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+  /ai/attempts:
+    get:
+      summary: "Listar tentativas"
+      security: [{"secureSession":[]},{"loopbackSession":[]}]
+      x-roles: ["Administrator"]
+      parameters: [{"name":"before","in":"query","schema":{"type":"integer","format":"int64"}}]
+      responses:
+        '200': {"description":"Operação concluída","content":{"application/json":{"schema":{"type":"object","required":["items","nextBefore"],"properties":{"items":{"type":"array","items":{"$ref":"#/components/schemas/Attempt"}},"nextBefore":{"type":"integer","format":"int64","nullable":true}}}}}}
+        '401': {"description":"Sessão ou credencial inválida","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '403': {"description":"Acesso, política ou origem recusada","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+        '503': {"description":"Serviço indisponível","content":{"application/json":{"schema":{"$ref":"#/components/schemas/Error"}}}}
+components:
+  securitySchemes:
+    secureSession: {type: apiKey, in: cookie, name: __Host-opswatch_session}
+    loopbackSession: {type: apiKey, in: cookie, name: opswatch_session}
+  schemas:
+    Error: {"type":"object","required":["error"],"properties":{"error":{"type":"object","required":["code","message"],"properties":{"code":{"type":"string"},"message":{"type":"string"}}}}}
+    User: {"type":"object","required":["id","name","email","role"],"properties":{"id":{"type":"integer","format":"int64"},"name":{"type":"string"},"email":{"type":"string","format":"email"},"role":{"type":"string","enum":["Administrator","Member","Viewer"]}}}
+    Account: {"type":"object","required":["id","name","email","role","enabled"],"properties":{"id":{"type":"integer","format":"int64"},"name":{"type":"string"},"email":{"type":"string","format":"email"},"role":{"type":"string","enum":["Administrator","Member","Viewer"]},"enabled":{"type":"boolean"}}}
+    CreateAccount: {"type":"object","required":["name","email","role","password"],"properties":{"name":{"type":"string"},"email":{"type":"string","format":"email"},"role":{"type":"string","enum":["Administrator","Member","Viewer"]},"password":{"type":"string","format":"password","writeOnly":true,"minLength":12,"maxLength":512}}}
+    AccountChange: {"type":"object","minProperties":1,"properties":{"role":{"type":"string","enum":["Administrator","Member","Viewer"]},"enabled":{"type":"boolean"},"password":{"type":"string","format":"password","writeOnly":true,"minLength":12,"maxLength":512},"revokeSessions":{"type":"boolean"}}}
+    Login: {"type":"object","required":["email","password"],"properties":{"email":{"type":"string","format":"email"},"password":{"type":"string","format":"password","writeOnly":true,"minLength":1,"maxLength":512}}}
+    Bootstrap: {"type":"object","required":["name","email","password","bootstrapToken"],"properties":{"name":{"type":"string"},"email":{"type":"string","format":"email"},"password":{"type":"string","format":"password","writeOnly":true,"minLength":12,"maxLength":512},"bootstrapToken":{"type":"string","writeOnly":true}}}
+    PasswordChange: {"type":"object","required":["currentPassword","newPassword"],"properties":{"currentPassword":{"type":"string","format":"password","writeOnly":true,"minLength":1,"maxLength":512},"newPassword":{"type":"string","format":"password","writeOnly":true,"minLength":12,"maxLength":512}}}
+    Source: {"type":"object","required":["id","name","kind","endpoint","timeoutSeconds","enabled"],"properties":{"id":{"type":"integer","format":"int64"},"name":{"type":"string"},"kind":{"type":"string","enum":["prometheus","loki"]},"endpoint":{"type":"string"},"timeoutSeconds":{"type":"integer","format":"int64","minimum":1,"maximum":5},"enabled":{"type":"boolean"}}}
+    SourceInput: {"type":"object","required":["name","kind","endpoint","timeoutSeconds","enabled"],"properties":{"name":{"type":"string"},"kind":{"type":"string","enum":["prometheus","loki"]},"endpoint":{"type":"string"},"timeoutSeconds":{"type":"integer","format":"int64","minimum":1,"maximum":5},"enabled":{"type":"boolean"}}}
+    Binding: {"type":"object","required":["sourceId","kind","labelName","labelValue","metricName"],"properties":{"sourceId":{"type":"integer","format":"int64"},"kind":{"type":"string","enum":["prometheus","loki"]},"labelName":{"type":"string"},"labelValue":{"type":"string"},"metricName":{"type":"string"}}}
+    Service: {"type":"object","required":["id","name","description","environment","bindings","archived"],"properties":{"id":{"type":"integer","format":"int64"},"name":{"type":"string"},"description":{"type":"string"},"environment":{"type":"string"},"bindings":{"type":"array","items":{"$ref":"#/components/schemas/Binding"}},"archived":{"type":"boolean"}}}
+    ServiceInput: {"type":"object","required":["name","environment"],"properties":{"name":{"type":"string"},"description":{"type":"string"},"environment":{"type":"string"},"bindings":{"type":"array","items":{"$ref":"#/components/schemas/Binding"}}}}
+    Incident: {"type":"object","required":["id","serviceId","serviceName","title","description","severity","status","assigneeId","assigneeName","activeAlerts","createdAt","updatedAt"],"properties":{"id":{"type":"integer","format":"int64"},"serviceId":{"type":"integer","format":"int64"},"serviceName":{"type":"string"},"title":{"type":"string"},"description":{"type":"string"},"severity":{"type":"integer","format":"int64"},"status":{"type":"string"},"assigneeId":{"type":"integer","format":"int64","nullable":true},"assigneeName":{"type":"string"},"activeAlerts":{"type":"integer","format":"int64"},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"}}}
+    IncidentDetail: {"allOf":[{"$ref":"#/components/schemas/Incident"},{"type":"object","required":["allowedStatuses"],"properties":{"allowedStatuses":{"type":"array","items":{"type":"string"}}}}]}
+    IncidentEvent: {"type":"object","required":["id","kind","detail","actor","alertId","createdAt"],"properties":{"id":{"type":"integer","format":"int64"},"kind":{"type":"string"},"detail":{"type":"string"},"actor":{"type":"string"},"alertId":{"type":"integer","format":"int64","nullable":true},"createdAt":{"type":"string","format":"date-time"}}}
+    Investigation: {"type":"object","required":["id","incidentId","incidentTitle","requestedBy","status","step","attempt","totalAttempts","errorCode","nextRunAt","createdAt","updatedAt"],"properties":{"id":{"type":"integer","format":"int64"},"incidentId":{"type":"integer","format":"int64"},"incidentTitle":{"type":"string"},"requestedBy":{"type":"string"},"status":{"type":"string"},"step":{"type":"integer","format":"int64"},"attempt":{"type":"integer","format":"int64"},"totalAttempts":{"type":"integer","format":"int64"},"errorCode":{"type":"string"},"nextRunAt":{"type":"string","format":"date-time"},"createdAt":{"type":"string","format":"date-time"},"updatedAt":{"type":"string","format":"date-time"}}}
+    Checkpoint: {"type":"object","required":["step","schemaVersion","summary","createdAt"],"properties":{"step":{"type":"integer","format":"int64"},"schemaVersion":{"type":"integer","format":"int64"},"summary":{"type":"string"},"createdAt":{"type":"string","format":"date-time"}}}
+    InvestigationEvent: {"type":"object","required":["id","step","kind","code","actor","createdAt"],"properties":{"id":{"type":"integer","format":"int64"},"step":{"type":"integer","format":"int64"},"kind":{"type":"string"},"code":{"type":"string"},"actor":{"type":"string"},"createdAt":{"type":"string","format":"date-time"}}}
+    Evidence: {"type":"object","required":["id","kind","alertId","sourceId","sourceName","start","end","metadata","snapshot","capturedAt"],"properties":{"id":{"type":"integer","format":"int64"},"kind":{"type":"string"},"alertId":{"type":"integer","format":"int64","nullable":true},"sourceId":{"type":"integer","format":"int64","nullable":true},"sourceName":{"type":"string"},"start":{"type":"string","format":"date-time"},"end":{"type":"string","format":"date-time"},"metadata":{},"snapshot":{},"capturedAt":{"type":"string","format":"date-time"}}}
+    Provider: {"type":"object","required":["id","name","kind","endpoint","model","enabled","priority","jsonConfirmed","freeConfirmed","inputPrice","outputPrice","verifiedAt","verifiedFree","version","hasKey"],"properties":{"id":{"type":"integer","format":"int64"},"name":{"type":"string"},"kind":{"type":"string","enum":["openrouter","gemini","ollama","compatible"]},"endpoint":{"type":"string"},"model":{"type":"string"},"enabled":{"type":"boolean"},"priority":{"type":"integer","format":"int64"},"jsonConfirmed":{"type":"boolean"},"freeConfirmed":{"type":"boolean"},"inputPrice":{"type":"integer","format":"int64"},"outputPrice":{"type":"integer","format":"int64"},"verifiedAt":{"type":"string","format":"date-time","nullable":true},"verifiedFree":{"type":"boolean"},"version":{"type":"integer","format":"int64"},"hasKey":{"type":"boolean"}}}
+    ProviderInput: {"type":"object","required":["name","kind"],"properties":{"name":{"type":"string"},"kind":{"type":"string","enum":["openrouter","gemini","ollama","compatible"]},"endpoint":{"type":"string"},"model":{"type":"string"},"enabled":{"type":"boolean"},"priority":{"type":"integer","format":"int64"},"jsonConfirmed":{"type":"boolean"},"freeConfirmed":{"type":"boolean"},"inputPrice":{"type":"integer","format":"int64"},"outputPrice":{"type":"integer","format":"int64"},"version":{"type":"integer","format":"int64"},"apiKey":{"type":"string","writeOnly":true}}}
+    AISettings: {"type":"object","required":["strategy","manualProviderId","allowPaid","allowPaidFallback","maxTokens","maxOutputTokens","maxAttempts","maxConcurrent","maxSpendMicros","dailyRequests"],"properties":{"strategy":{"type":"string","enum":["manual","free_first","local_first","custom_priority"]},"manualProviderId":{"type":"integer","format":"int64","nullable":true},"allowPaid":{"type":"boolean"},"allowPaidFallback":{"type":"boolean"},"maxTokens":{"type":"integer","format":"int64"},"maxOutputTokens":{"type":"integer","format":"int64"},"maxAttempts":{"type":"integer","format":"int64"},"maxConcurrent":{"type":"integer","format":"int64"},"maxSpendMicros":{"type":"integer","format":"int64"},"dailyRequests":{"type":"integer","format":"int64"}}}
+    AIModel: {"type":"object","required":["id","structured","free","priceKnown","inputPrice","outputPrice"],"properties":{"id":{"type":"string"},"structured":{"type":"boolean"},"free":{"type":"boolean"},"priceKnown":{"type":"boolean"},"inputPrice":{"type":"integer","format":"int64"},"outputPrice":{"type":"integer","format":"int64"}}}
+    Attempt: {"type":"object","required":["id","providerId","providerVersion","providerName","kind","model","actualModel","external","fallback","reservedTokens","reservedNanos","inputTokens","outputTokens","estimatedNanos","outcome","cooldownUntil","createdAt"],"properties":{"id":{"type":"integer","format":"int64"},"providerId":{"type":"integer","format":"int64"},"providerVersion":{"type":"integer","format":"int64"},"providerName":{"type":"string"},"kind":{"type":"string"},"model":{"type":"string"},"actualModel":{"type":"string"},"external":{"type":"boolean"},"fallback":{"type":"boolean"},"reservedTokens":{"type":"integer","format":"int64"},"reservedNanos":{"type":"integer","format":"int64"},"inputTokens":{"type":"integer","format":"int64","nullable":true},"outputTokens":{"type":"integer","format":"int64","nullable":true},"estimatedNanos":{"type":"integer","format":"int64","nullable":true},"outcome":{"type":"string"},"cooldownUntil":{"type":"string","format":"date-time","nullable":true},"createdAt":{"type":"string","format":"date-time"}}}
+    Report: {"type":"object","nullable":true,"required":["version","inconclusive","summary","affectedServices","facts","hypotheses","recommendations","missingEvidence","risks","limitations"],"properties":{"version":{"type":"integer","format":"int64"},"inconclusive":{"type":"boolean"},"summary":{"type":"string"},"affectedServices":{"type":"array","items":{"type":"string"}},"facts":{"type":"array","items":{"type":"object","required":["text","evidenceIds"],"properties":{"text":{"type":"string"},"evidenceIds":{"type":"array","items":{"type":"integer","format":"int64"}}}}},"hypotheses":{"type":"array","items":{"type":"object","required":["text","supporting","contrary","missing"],"properties":{"text":{"type":"string"},"supporting":{"type":"array","items":{"type":"integer","format":"int64"}},"contrary":{"type":"array","items":{"type":"integer","format":"int64"}},"missing":{"type":"array","items":{"type":"string"}}}}},"recommendations":{"type":"array","items":{"type":"object","required":["text","risk","evidenceIds"],"properties":{"text":{"type":"string"},"risk":{"type":"string"},"evidenceIds":{"type":"array","items":{"type":"integer","format":"int64"}}}}},"missingEvidence":{"type":"array","items":{"type":"string"}},"risks":{"type":"array","items":{"type":"string"}},"limitations":{"type":"array","items":{"type":"string"}}}}
+    Privacy: {"type":"object","required":["localOnly","allowExternal"],"properties":{"localOnly":{"type":"boolean"},"allowExternal":{"type":"boolean"}}}
+    PrivacyAudit: {"type":"object","required":["id","investigationId","actor","decision","localOnly","allowExternal","createdAt"],"properties":{"id":{"type":"integer","format":"int64"},"investigationId":{"type":"integer","format":"int64","nullable":true},"actor":{"type":"string"},"decision":{"type":"string"},"localOnly":{"type":"boolean"},"allowExternal":{"type":"boolean"},"createdAt":{"type":"string","format":"date-time"}}}

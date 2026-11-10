@@ -1,0 +1,7 @@
+# Use after compose.yaml on the VPS, with a reviewed local image tag.
+services:
+  opswatch:
+    image: "${OPSWATCH_IMAGE:?Defina OPSWATCH_IMAGE com a versão local aprovada}"
+    restart: unless-stopped
+  postgres:
+    restart: unless-stopped
