@@ -14,6 +14,8 @@ Os ensaios posteriores do piloto são locais e usam a mesma candidata em duas in
 
 A consolidação revisou o isolamento dos volumes, a recusa de projetos reutilizados, a comparação das imagens em execução e a parada automática dos containers de fixture em sucesso ou falha. Os volumes e dumps sintéticos são preservados para revisão. O E2E do piloto passou, e sua repetição com os mesmos projetos foi recusada sem alterar os recursos.
 
+O commit técnico de consolidação é `5aef18990c478fec951785bc195b157a9121e877`. Sua matriz registra testes Go e vet, race detector com PostgreSQL, typecheck, lint, build Linux, Compose, Nginx e E2E local do piloto aprovados. HTTPS público, upgrade entre versões e inferência local não foram repetidos neste recorte por falta de ambiente apropriado ou por estarem fora das alterações. O SHA publicado no topo do PR e o resultado hospedado ficam nos [checks do PR #1](https://github.com/andredeomondes/OpsWatch-AI/pull/1/checks).
+
 ## Verificação local
 
 Go, race detector Linux com PostgreSQL, vet, lint, typecheck, build Linux, Compose e os E2E com IA simulada passaram. A recuperação restaurou 1.002 investigações, 1.015 checkpoints, 100 jobs pendentes e um relatório. A suíte confirmou a recuperação da credencial cifrada com a chave original. O ensaio de carga e a validação do Nginx foram locais. [Carga e recuperação](RC_LOAD.md)
