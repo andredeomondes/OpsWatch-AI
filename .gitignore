@@ -53,3 +53,12 @@ Thumbs.db
 # Replit
 .cache/
 .local/
+
+# Local Docker Compose credentials
+/.env
+.env.*
+**/.env
+**/.env.*
+
+# Local crash diagnostics
+*.stackdump

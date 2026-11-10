@@ -1,0 +1,11 @@
+.git
+tmp
+.env
+.env.*
+**/.env
+**/.env.*
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+artifacts/opswatch-ai/public/opswatch-ai-logo.png
+artifacts/opswatch-ai/public/opswatch-ai-logo-monochrome.png

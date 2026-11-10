@@ -1,0 +1,56 @@
+services:
+  opswatch:
+    stop_grace_period: 20s
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      OPSWATCH_ADDR: "0.0.0.0:8080"
+      OPSWATCH_ORIGIN: "${OPSWATCH_ORIGIN:-http://127.0.0.1:${OPSWATCH_PORT:-8080}}"
+      OPSWATCH_BOOTSTRAP_TOKEN: "${OPSWATCH_BOOTSTRAP_TOKEN:-}"
+      OPSWATCH_ALERTMANAGER_TOKEN: "${OPSWATCH_ALERTMANAGER_TOKEN:-}"
+      OPSWATCH_SOURCE_TARGETS: "${OPSWATCH_SOURCE_TARGETS:-}"
+      OPSWATCH_AI_TARGETS: "${OPSWATCH_AI_TARGETS:-}"
+      OPSWATCH_AI_KEY: "${OPSWATCH_AI_KEY:-}"
+      OPSWATCH_TRUSTED_PROXIES: "${OPSWATCH_TRUSTED_PROXIES:-}"
+      PGHOST: postgres
+      PGDATABASE: opswatch
+      PGUSER: opswatch
+      PGPASSWORD: "${OPSWATCH_DB_PASSWORD:?Defina OPSWATCH_DB_PASSWORD}"
+      PGSSLMODE: disable
+    ports:
+      - "127.0.0.1:${OPSWATCH_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/readyz"]
+      interval: 10s
+      timeout: 4s
+      retries: 3
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: opswatch
+      POSTGRES_USER: opswatch
+      POSTGRES_PASSWORD: "${OPSWATCH_DB_PASSWORD:?Defina OPSWATCH_DB_PASSWORD}"
+    volumes:
+      - opswatch_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "opswatch", "-d", "opswatch"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  opswatch_db:
