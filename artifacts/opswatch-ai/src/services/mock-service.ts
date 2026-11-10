@@ -6,7 +6,9 @@ export const mockService = {
  async testConnection(name: string) { await delay(900); return { ok:true, message:`Teste simulado concluído para ${name}. Nenhuma conexão externa foi realizada.` }; },
  async startInvestigation(id: string) {
    await delay(500);
-   return investigations.find((item) => item.id === id) ?? investigations[0];
+   const investigation = investigations.find((item) => item.id === id);
+   if (!investigation) throw new Error('Investigação não encontrada.');
+   return investigation;
  },
  async updateIncident(id: string, updates: Partial<Incident>) {
    await delay(300);
