@@ -1,0 +1,7 @@
+# Optional override for a local TLS compatibility fixture.
+services:
+  opswatch:
+    environment:
+      SSL_CERT_FILE: /fixtures/ai-live-cert.pem
+    volumes:
+      - ${OPSWATCH_LIVE_CA_FILE:?Set the isolated validation certificate file}:/fixtures/ai-live-cert.pem:ro

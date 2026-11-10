@@ -1,0 +1,56 @@
+# From the repository root: docker compose -f compose.yaml -f lab/compose.yaml up --build --wait
+services:
+  opswatch:
+    environment:
+      OPSWATCH_SOURCE_TARGETS: '{"http://prometheus:9090":{},"http://loki:3100":{}}'
+  example-api:
+    image: node:24-bookworm-slim
+    command: ["node", "/lab/api.cjs"]
+    user: node
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - ./lab/api.cjs:/lab/api.cjs:ro
+      - ./lab/scenario.cjs:/lab/scenario.cjs:ro
+    depends_on:
+      loki:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus", "--storage.tsdb.retention.time=1d", "--storage.tsdb.retention.size=128MB"]
+    volumes:
+      - ./lab/prometheus.yaml:/etc/prometheus/prometheus.yml:ro
+      - ./lab/rules.yaml:/etc/prometheus/rules.yml:ro
+      - lab_prometheus:/prometheus
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  loki:
+    image: grafana/loki:3.7.0
+    command: ["-config.file=/etc/loki/local-config.yaml"]
+  alertmanager:
+    image: prom/alertmanager:v0.29.0
+    command: ["--config.file=/etc/alertmanager/alertmanager.yml", "--storage.path=/alertmanager", "--cluster.listen-address="]
+    volumes:
+      - ./lab/alertmanager.yaml:/etc/alertmanager/alertmanager.yml:ro
+    secrets: [opswatch_alertmanager_token]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9093/-/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+secrets:
+  opswatch_alertmanager_token:
+    environment: OPSWATCH_ALERTMANAGER_TOKEN
+
+volumes:
+  lab_prometheus:

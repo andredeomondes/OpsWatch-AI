@@ -1,0 +1,14 @@
+# Local test providers. Add this file after compose.yaml on an isolated project.
+services:
+  opswatch:
+    environment:
+      OPSWATCH_SOURCE_TARGETS: '{"http://prometheus:9090":{},"http://loki:3100":{}}'
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    volumes:
+      - ./tests/e2e/prometheus.yaml:/etc/prometheus/prometheus.yml:ro
+  loki:
+    image: grafana/loki:3.7.0
+    command: ["-config.file=/etc/loki/local-config.yaml"]
+    ports:
+      - "127.0.0.1:${OPSWATCH_E2E_LOKI_PORT:-13100}:3100"

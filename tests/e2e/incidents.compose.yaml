@@ -1,0 +1,15 @@
+# Local test sender. Add this file after compose.yaml on an isolated project.
+services:
+  alertmanager:
+    image: prom/alertmanager:v0.29.0
+    command: ["--config.file=/etc/alertmanager/alertmanager.yml", "--storage.path=/alertmanager"]
+    volumes:
+      - ./tests/e2e/alertmanager.yaml:/etc/alertmanager/alertmanager.yml:ro
+    ports:
+      - "127.0.0.1:${OPSWATCH_E2E_ALERTMANAGER_PORT:-19093}:9093"
+    secrets:
+      - opswatch_alertmanager_token
+
+secrets:
+  opswatch_alertmanager_token:
+    environment: OPSWATCH_ALERTMANAGER_TOKEN

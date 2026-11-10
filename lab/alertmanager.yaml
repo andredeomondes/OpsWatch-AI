@@ -1,0 +1,15 @@
+route:
+  receiver: opswatch
+  group_by: [service, environment, alertname]
+  group_wait: 2s
+  group_interval: 5s
+  repeat_interval: 1h
+
+receivers:
+  - name: opswatch
+    webhook_configs:
+      - url: http://opswatch:8080/api/webhooks/alertmanager
+        send_resolved: true
+        http_config:
+          authorization:
+            credentials_file: /run/secrets/opswatch_alertmanager_token

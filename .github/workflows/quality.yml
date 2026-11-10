@@ -1,0 +1,136 @@
+name: Quality
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: opswatch_test
+          POSTGRES_USER: opswatch
+          POSTGRES_PASSWORD: quality-fixture-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U opswatch -d opswatch_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - name: Lint workflow
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+      - name: Go format and vet
+        working-directory: backend
+        run: |
+          test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+          go vet ./...
+      - name: Go tests, migrations and race detection
+        working-directory: backend
+        env:
+          OPSWATCH_TEST_DATABASE_URL: postgres://opswatch:quality-fixture-only@127.0.0.1:5432/opswatch_test?sslmode=disable
+        run: go test -race -count=1 ./...
+      - name: Go vulnerability scan
+        working-directory: backend
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      OPSWATCH_DB_PASSWORD: quality-fixture-only
+      OPSWATCH_BOOTSTRAP_TOKEN: quality-fixture-bootstrap-token-only
+      OPSWATCH_ALERTMANAGER_TOKEN: quality-fixture-alertmanager-token-only
+      OPSWATCH_PORT: 18087
+      OPSWATCH_AI_KEY: AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA=
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install dependencies
+        run: |
+          npm install --global pnpm@10.34.9
+          pnpm --filter '@workspace/opswatch-ai...' install --frozen-lockfile
+      - name: Typecheck and lint
+        run: |
+          pnpm --filter '@workspace/opswatch-ai' run typecheck
+          npx --yes @biomejs/biome@2.4.10 lint --only=correctness/noUnreachable --only=suspicious/noDuplicateObjectKeys --only=suspicious/noAssignInExpressions --only=security/noGlobalEval artifacts/opswatch-ai/src
+          for script in tests/e2e/*.cjs lab/*.cjs; do node --check "$script"; done
+          node scripts/check-openapi-routes.cjs
+          npx --yes @redocly/cli@2.77.0 lint --extends spec docs/openapi.yaml
+      - name: Dependency advisories
+        run: |
+          pnpm list --filter '@workspace/opswatch-ai...' --lockfile-only --depth Infinity --json > "$RUNNER_TEMP/dependency-graph.json"
+          audit_status=0
+          pnpm audit --audit-level high --json > "$RUNNER_TEMP/npm-audit.json" || audit_status=$?
+          node scripts/check-opswatch-audit.cjs "$RUNNER_TEMP/npm-audit.json" "$RUNNER_TEMP/dependency-graph.json" "$audit_status"
+      - name: Install Playwright
+        run: |
+          npm install --prefix "$RUNNER_TEMP/opswatch-browser" playwright@1.65.0
+          "$RUNNER_TEMP/opswatch-browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Linux build and Compose readiness
+        run: docker compose -p opswatch-ai-check -f compose.yaml -f tests/e2e/incidents.compose.yaml -f tests/e2e/ai.compose.yaml up -d --build --wait --wait-timeout 90
+      - name: Browser regression and isolated backup restore
+        run: |
+          NODE_PATH="$RUNNER_TEMP/opswatch-browser/node_modules" node tests/e2e/ai.cjs
+          NODE_PATH="$RUNNER_TEMP/opswatch-browser/node_modules" node tests/e2e/accounts.cjs
+          restore=$(docker compose -p opswatch-ai-check -f compose.yaml -f tests/e2e/incidents.compose.yaml -f tests/e2e/ai.compose.yaml exec -T postgres sh -s < tests/e2e/backup-restore.sh)
+          printf '%s\n' "$restore"
+          restored_db=$(printf '%s\n' "$restore" | sed -n 's/^RESTORED_DB=//p')
+          test -n "$restored_db"
+          export OPSWATCH_TEST_RESTORED_DATABASE_URL="postgres://opswatch:quality-fixture-only@postgres:5432/$restored_db?sslmode=disable"
+          docker run --rm --network opswatch-ai-check_default --mount "type=bind,source=$PWD/backend,target=/src,readonly" \
+            --env OPSWATCH_TEST_RESTORED_DATABASE_URL --env OPSWATCH_AI_KEY -w /src golang:1.26.10-alpine \
+            go test -count=1 -run '^TestRestoredProviderCredential$' ./internal/ai
+      - name: First incident laboratory
+        env:
+          OPSWATCH_PORT: 18096
+        run: |
+          docker compose -p opswatch-first-incident-e2e -f compose.yaml -f lab/compose.yaml -f tests/e2e/ai.compose.yaml up -d --build --wait --wait-timeout 100
+          NODE_PATH="$RUNNER_TEMP/opswatch-browser/node_modules" node tests/e2e/first-incident.cjs
+      - name: Scan the runtime image
+        run: |
+          docker image save --output "$RUNNER_TEMP/opswatch-image.tar" opswatch-ai-check-opswatch:latest
+          docker run --rm --mount "type=bind,source=$RUNNER_TEMP/opswatch-image.tar,target=/image.tar,readonly" \
+            aquasec/trivy@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb \
+            image --input /image.tar --scanners vuln --severity HIGH,CRITICAL --exit-code 1 --no-progress --timeout 5m
+      - name: Diagnostics on failure
+        if: failure()
+        run: |
+          docker compose -p opswatch-ai-check -f compose.yaml -f tests/e2e/incidents.compose.yaml -f tests/e2e/ai.compose.yaml logs --no-color --tail 100
+          OPSWATCH_PORT=18096 docker compose -p opswatch-first-incident-e2e -f compose.yaml -f lab/compose.yaml -f tests/e2e/ai.compose.yaml logs --no-color --tail 100
+      - name: Upload dependency audit
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: dependency-audit
+          path: ${{ runner.temp }}/npm-audit.json
+          if-no-files-found: ignore
+      - name: Stop fixtures
+        if: always()
+        run: |
+          docker compose -p opswatch-ai-check -f compose.yaml -f tests/e2e/incidents.compose.yaml -f tests/e2e/ai.compose.yaml stop
+          OPSWATCH_PORT=18096 docker compose -p opswatch-first-incident-e2e -f compose.yaml -f lab/compose.yaml -f tests/e2e/ai.compose.yaml stop

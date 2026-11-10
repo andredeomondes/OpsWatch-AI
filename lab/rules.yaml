@@ -1,0 +1,11 @@
+groups:
+  - name: checkout-lab
+    rules:
+      - alert: CheckoutLaboratorioDegradado
+        expr: (opswatch_lab_checkout_last_duration_seconds > 0.5) or (opswatch_lab_checkout_last_http_status >= 500)
+        for: 9s
+        labels:
+          severity: warning
+        annotations:
+          summary: "O checkout do laboratório apresentou lentidão ou erros."
+          description: "Compare a duração das requisições com os logs da API de exemplo."

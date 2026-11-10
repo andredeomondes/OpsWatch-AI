@@ -1,0 +1,9 @@
+services:
+  opswatch:
+    environment:
+      OPSWATCH_AI_TARGETS: '["http://ai-mock:8099/primary","http://ai-mock:8099/secondary"]'
+  ai-mock:
+    image: node:24-bookworm-slim
+    command: ["node","/fixture.cjs"]
+    volumes:
+      - ./tests/e2e/ai-mock.cjs:/fixture.cjs:ro
