@@ -28,3 +28,5 @@ Antes da primeira release pública, execute o laboratório e a CI em um runner l
 ## Candidata local
 
 A versão `0.1.0-rc.1` tem roteiro de VPS, backup e rollback, perfil de inferência CPU e ensaio de carga e recuperação. Os testes locais sustentam revisão da candidata. A próxima etapa depende de aprovação para executar a CI no GitHub e realizar o piloto no VPS. [Notas da candidata](RELEASE_CANDIDATE.md) · [Roteiro VPS](PILOT_VPS.md) · [Carga local](RC_LOAD.md)
+
+A primeira CI hospedada passou e o PR #1 permanece em draft. O piloto local confirmou restauração em volume separado e retomada do job atrás do Nginx com certificado de teste. O próximo marco depende de uma VPS e domínio autorizados e de versões apropriadas para ensaiar upgrade e rollback. [Matriz de aprovação](PILOT_VALIDATION.md)

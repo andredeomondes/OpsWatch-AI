@@ -27,6 +27,8 @@ O script exige usuário e relatório da fixture, gera um dump temporário, resta
 
 O ensaio ampliado restaurou 9 migrations, 1.001 incidentes, 1.001 investigações, 100 jobs pendentes, 1.008 checkpoints, 2 usuários, 2 sessões, 3 provedores, 1 relatório e 3 tentativas. A verificação recuperou a credencial rotacionada com a chave original e confirmou falha com chave ausente ou incorreta. Uma segunda instância Go leu as contas restauradas atrás do Nginx com certificado de teste, cookie Secure, HSTS e limitação sob headers forjados.
 
+O ensaio posterior da candidata usou outro projeto e volume PostgreSQL e recuperou uma investigação interrompida com sete checkpoints. O RTO local até login e conclusão do job foi 29,468 s. O dump tinha 113.714 bytes. [Medições, RPO e matriz de aprovação](PILOT_VALIDATION.md)
+
 ## Recuperar um administrador no servidor
 
 A prova de controle é executar o binário com acesso autorizado ao contêiner e às credenciais do PostgreSQL. O comando opera sobre um administrador ativo identificado pelo e-mail. O token expira em 15 minutos. Emitir outro invalida o anterior. O banco guarda apenas SHA-256 do token. A redenção, a atualização da senha, a revogação de sessões e o evento de segurança formam uma única transação.
@@ -57,3 +59,13 @@ O acesso ao Docker e às credenciais do banco equivale a controle privilegiado d
 Preserve `OPSWATCH_AI_KEY` separada do dump e da imagem, junto com o procedimento seguro para recuperar a senha PostgreSQL, os tokens Alertmanager, as credenciais e allowlists das fontes, a origem e os certificados. O bootstrap é descartável depois da instalação. Sem a chave de IA original, a instalação pode iniciar, mas a leitura de credenciais cifradas falha. Uma chave diferente também falha. Restaure a chave original para recuperar acesso ou reconfigure cada credencial a partir de sua fonte. A rotação do segredo de cada provedor acontece pela interface administrativa. Para trocar a chave mestra, planeje a reinserção das credenciais e pause as análises durante a troca.
 
 No ensaio, execute `tests/e2e/ai.cjs` e depois `tests/e2e/accounts.cjs` no mesmo projeto descartável, com a chave sintética da CI. O script de backup acrescenta 1.000 incidentes e investigações sintéticos, incluindo 100 jobs pendentes, e compara sessões, histórico, checkpoints, configurações e credenciais cifradas em outra base. Use o nome `RESTORED_DB` retornado em `OPSWATCH_TEST_RESTORED_DATABASE_URL` e execute `go test -count=1 -run '^TestRestoredProviderCredential$' ./internal/ai` no backend com a chave original da fixture. O teste verifica perda, substituição e recuperação sem rede de provedores.
+
+## Emergências
+
+Os comandos com `pilot` usam o helper e o arquivo de ambiente definidos no [roteiro de VPS](PILOT_VPS.md).
+
+- Se readiness falhar após atualização, pare os escritores com `pilot stop opswatch`, preserve o banco e a imagem e examine `pilot logs --tail 100 opswatch`. Confira as migrations aplicadas e o backup anterior. Restaure em outro banco ou volume antes de selecionar uma imagem anterior. O ensaio da mesma candidata não comprova compatibilidade de uma versão futura.
+- Se a chave de IA estiver ausente, recupere a chave original do armazenamento protegido e confirme a decriptação na cópia. Evite substituir a chave mestra por um valor novo durante uma recuperação.
+- Se o backup estiver incompleto ou seu SHA-256 divergir, conserve o arquivo e use outra cópia verificada. Faça o restore em uma instalação vazia e mantenha o acesso externo fechado até os testes de login, dados e fila passarem.
+- Se faltar espaço, pause a aplicação e amplie a capacidade antes de retomar. Preserve os dados e os logs necessários para diagnóstico. Inclua o espaço do dump, da cópia restaurada e da imagem anterior no planejamento.
+- Se TLS ou DNS falhar, preserve a aplicação no loopback e use a console administrativa para conferir certificado, horário, registros A/AAAA e `nginx -t`. Reabra a borda depois de validar a cadeia pública e a renovação.

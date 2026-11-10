@@ -127,6 +127,12 @@ Passaram `go test` com PostgreSQL real, `go vet`, typecheck e build Linux. No E2
 - Perfil CPU medido com Ollama 0.40.16, Qwen 0.5B e SmolLM2 135M. A geração explica o timeout histórico. O E2E completo com Qwen e limite de 768 tokens respondeu em 28,9 s, mas atingiu o teto e foi rejeitado. O E2E com IA simulada passou.
 - Rajadas locais com quatro clientes registraram zero erros em 66 chamadas. Seis investigações produziram um relatório cada após reinício. A falha induzida por timeout manteve sete checkpoints, e o aviso foi verificado em Chromium.
 - O ensaio de recuperação restaurou 1.002 investigações, 1.015 checkpoints e um relatório. A suíte Linux com PostgreSQL verificou recuperação da credencial cifrada. O Compose de piloto e a sintaxe do Nginx foram verificados localmente.
-- A CI hospedada, o piloto com certificado público, o ensaio com dados representativos e a confirmação dos termos de distribuição permanecem pendentes.
+- A primeira CI hospedada passou no SHA `b5007de30b743e8cc2198995061b69d3f2ae5abe`. O piloto com certificado público, o ensaio com dados representativos de produção e a confirmação dos termos de distribuição permanecem pendentes.
 
 [Perfil local](LOCAL_AI_PROFILE.md) · [Carga e recuperação](RC_LOAD.md) · [Notas e checklist](RELEASE_CANDIDATE.md)
+
+## Piloto de recuperação
+
+O ensaio local em dois projetos e volumes independentes restaurou 1.003 incidentes e investigações e 1.022 checkpoints. Login pelo proxy TLS de teste, leitura dos registros e retomada de um job produziram um relatório único, preservando os checkpoints anteriores. O RTO local medido até uso foi 29,468 s, com imagens e certificado de teste disponíveis. HTTPS público, firewall da VPS e upgrade/rollback entre versões seguem sem ensaio adequado. [Matriz e reprodução](PILOT_VALIDATION.md)
+
+A consolidação acrescentou verificação do volume e PostgreSQL da origem, recusa de volumes preexistentes no destino, conferência das imagens dos containers e parada automática das fixtures. O E2E passou novamente, com 29,547 s até uso. A revisão de licenças identificou titularidade ainda não confirmada e três plugins Replit sem licença identificada nos pacotes instalados. [Licenciamento](LICENSING_REVIEW.md)

@@ -1,0 +1,20 @@
+# Optional target-side TLS proxy for the isolated recovery exercise.
+services:
+  pilot-proxy:
+    image: nginx:alpine
+    ports:
+      - "127.0.0.1:${OPSWATCH_PILOT_HTTPS_PORT:-18522}:443"
+      - "127.0.0.1:${OPSWATCH_PILOT_HTTP_PORT:-18524}:80"
+    volumes:
+      - ${OPSWATCH_PILOT_TLS_DIR:?Set the isolated TLS directory}:/fixtures:ro
+      - ${OPSWATCH_PILOT_NGINX_FILE:?Set the rendered test proxy config}:/etc/nginx/conf.d/default.conf:ro
+      - ${OPSWATCH_PILOT_TLS_DIR:?Set the isolated TLS directory}/acme:/var/www/opswatch-acme:ro
+    depends_on:
+      opswatch:
+        condition: service_healthy
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: "${OPSWATCH_PILOT_TARGET_SUBNET:-10.227.122.0/24}"

@@ -8,7 +8,11 @@ Candidata de revisão self-hosted. A versão de referência fica em [VERSION](..
 2. Depois da aprovação explícita de publicação da branch, o operador executa `git push -u origin dev/opswatch-foundation` e abre um pull request em modo rascunho para a branch padrão. O evento `pull_request` executa o workflow **Quality**. Se o GitHub solicitar aprovação para o run, um mantenedor deve revisá-lo. Essa é a primeira rota quando o workflow ainda está ausente da branch padrão.
 3. Quando o workflow já estiver na branch padrão, um mantenedor pode executar `gh workflow run quality.yml --ref dev/opswatch-foundation`. Em ambos os casos, use `gh run list --workflow quality.yml --branch dev/opswatch-foundation` e `gh run watch RUN_ID --exit-status`. Confirme o SHA exibido e revise os jobs e o artefato de auditoria. [Execução manual do GitHub Actions](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
 
-Os ensaios desta etapa rodam no workspace local. O estado da CI hospedada é **pendente**.
+A primeira execução hospedada passou nos jobs backend e frontend para o SHA `b5007de30b743e8cc2198995061b69d3f2ae5abe`. O [PR #1](https://github.com/andredeomondes/OpsWatch-AI/pull/1) está em draft. [CI validada](https://github.com/andredeomondes/OpsWatch-AI/actions/runs/42911192078)
+
+Os ensaios posteriores do piloto são locais e usam a mesma candidata em duas instalações isoladas. [Reprodução e limites](PILOT_VALIDATION.md)
+
+A consolidação revisou o isolamento dos volumes, a recusa de projetos reutilizados, a comparação das imagens em execução e a parada automática dos containers de fixture em sucesso ou falha. Os volumes e dumps sintéticos são preservados para revisão. O E2E do piloto passou, e sua repetição com os mesmos projetos foi recusada sem alterar os recursos.
 
 ## Verificação local
 
@@ -19,12 +23,12 @@ Go, race detector Linux com PostgreSQL, vet, lint, typecheck, build Linux, Compo
 - A inferência local depende de modelo, memória, contexto e latência. O caminho padrão de E2E usa IA simulada. Consulte as medições do [perfil local](LOCAL_AI_PROFILE.md).
 - A validação de contas reais OpenRouter e Gemini segue pendente. O escopo de piloto local-only independe dessas contas.
 - O ensaio de carga é limitado e local. Execute um piloto autorizado com HTTPS real e dados representativos antes de ampliar a exposição.
-- O `package.json` raiz declara MIT. O checkout ainda não tem um arquivo `LICENSE` com o aviso de direitos autorais. Confirme com o responsável o alcance da declaração e o aviso que deve acompanhar a distribuição. Dependências mantêm suas próprias licenças.
+- O `package.json` raiz declara MIT. O titular e o alcance da concessão ainda precisam de confirmação, assim como os termos de três plugins de build e os avisos dos componentes distribuídos. [Revisão de licenciamento](LICENSING_REVIEW.md)
 
 ## Checklist de publicação
 
-- [ ] Revisar arquivos e obter aprovação explícita para publicar a branch.
-- [ ] Confirmar **Quality** verde no SHA candidato e revisar resultados de segurança e dependências.
+- [x] Revisar arquivos e publicar a branch autorizada no PR draft #1.
+- [x] Confirmar **Quality** verde no SHA candidato e revisar resultados de segurança e dependências.
 - [ ] Ensaiar HTTPS, firewall, atualização e rollback no VPS autorizado.
 - [ ] Ensaiar restore com volume representativo, medir tempo e confirmar recuperação de credenciais.
 - [ ] Confirmar escopo da inferência local e registrar quais provedores externos foram exercitados.

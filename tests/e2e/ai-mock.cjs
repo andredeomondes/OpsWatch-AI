@@ -35,6 +35,11 @@ createServer(async (req,res)=>{
   missingEvidence:['Métricas da fila.'],risks:['Dados limitados.'],limitations:['A origem da falha não foi confirmada.'],
  };
  const reply=()=>send(200,{model:'fixture-local',done:true,done_reason:'stop',prompt_eval_count:200,eval_count:100,message:{content:JSON.stringify(report)}});
+ if(data.service==='Pilot Recovery Fixture'){
+  const delay=setTimeout(reply,15000);
+  res.on('close',()=>clearTimeout(delay));
+  return;
+ }
  secondaryRequests++;
  if(secondaryRequests===1)setTimeout(reply,15000);else reply();
 }).listen(8099,'0.0.0.0');
