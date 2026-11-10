@@ -25,7 +25,9 @@ Go, race detector Linux com PostgreSQL, vet, lint, typecheck, build Linux, Compo
 - A inferência local depende de modelo, memória, contexto e latência. O caminho padrão de E2E usa IA simulada. Consulte as medições do [perfil local](LOCAL_AI_PROFILE.md).
 - A validação de contas reais OpenRouter e Gemini segue pendente. O escopo de piloto local-only independe dessas contas.
 - O ensaio de carga é limitado e local. Execute um piloto autorizado com HTTPS real e dados representativos antes de ampliar a exposição.
-- O `package.json` raiz declara MIT. O titular e o alcance da concessão ainda precisam de confirmação, assim como os termos de três plugins de build e os avisos dos componentes distribuídos. [Revisão de licenciamento](LICENSING_REVIEW.md)
+- O `package.json` raiz declara MIT. O titular e o alcance da concessão ainda precisam de confirmação, assim como os direitos sobre a base e os avisos dos componentes distribuídos. Os três plugins Replit foram retirados do frontend do produto; o sandbox e outros pacotes legados ainda têm pendências próprias. [Revisão de licenciamento](LICENSING_REVIEW.md)
+
+A revisão local de dependências em `a231956` retirou os plugins Replit do frontend. Instalação congelada, typecheck, lint, Docker Linux, smoke de desenvolvimento/demo e E2E do laboratório com persistência passaram. Essas alterações ainda não foram enviadas nem validadas na CI hospedada; o histórico verde anterior não certifica esse commit. [Escopo e bloqueios de licença](LICENSING_REVIEW.md)
 
 ## Checklist de publicação
 
@@ -34,5 +36,9 @@ Go, race detector Linux com PostgreSQL, vet, lint, typecheck, build Linux, Compo
 - [ ] Ensaiar HTTPS, firewall, atualização e rollback no VPS autorizado.
 - [ ] Ensaiar restore com volume representativo, medir tempo e confirmar recuperação de credenciais.
 - [ ] Confirmar escopo da inferência local e registrar quais provedores externos foram exercitados.
+- [x] Retirar os três plugins Replit do frontend do produto sem mudar as versões mantidas no lockfile.
+- [ ] Confirmar titular, anos e direitos sobre base, contribuições e assets antes de substituir o rascunho MIT por LICENSE.
+- [ ] Consolidar avisos de terceiros do artefato e inventariar imagens por digest.
+- [ ] Resolver ou excluir da distribuição o sandbox e o SDK legado com licença não identificada; completar o inventário do workspace.
 - [ ] Confirmar a aplicação da licença declarada, o aviso de direitos autorais e os artefatos.
 - [ ] Com autorização, criar a tag `v0.1.0-rc.1` no SHA aprovado e publicar como pré-release.
