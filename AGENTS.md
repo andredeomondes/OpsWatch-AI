@@ -1,5 +1,16 @@
 # Engenharia do OpsWatch AI
 
+## Desenvolvimento incremental e Git
+
+- Antes de implementar, divida a tarefa em pequenas alterações independentes e apresente a sequência de incrementos.
+- Cada commit representa uma única mudança lógica e usa Conventional Commits. Prefira diffs pequenos, fáceis de revisar e testar.
+- Execute testes proporcionais ao incremento antes de criar o commit. Registre o resultado e as limitações da validação.
+- Separe refatoração, nova funcionalidade e formatação. Não acumule funcionalidades sem relação no mesmo commit.
+- Separe migrations, alterações de API e frontend quando puderem ser revisadas independentemente, preservando a compatibilidade entre os incrementos.
+- Preserve os commits existentes e o histórico publicado. Não crie commits artificiais para aumentar a quantidade.
+- Faça push somente com autorização explícita.
+- Se a tarefa exigir mudanças grandes, conclua o primeiro incremento funcional, interrompa a implementação e apresente o plano dos próximos incrementos.
+
 ## Limites e código
 
 - Preserve o monólito modular Go. `cmd/opswatch` compõe dependências e controla o ciclo de vida. `internal/httpapi` trata transporte, autorização e erros. `internal/database` possui SQL, transações e invariantes persistentes. Domínio e integrações ficam em `auth`, `telemetry`, `incidents`, `operations`, `investigator` e `ai`.
