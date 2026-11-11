@@ -1,3 +1,4 @@
+import { ThirdPartyLicensesFooter } from '../../components/ThirdPartyLicensesFooter';
 import type { ReactNode } from 'react';
 
 export function SetupLayout({ demo = false, children }: { demo?: boolean; children: ReactNode }) {
@@ -17,6 +18,7 @@ export function SetupLayout({ demo = false, children }: { demo?: boolean; childr
     <div className="setup-content">
      {demo && <div className="notice mode-notice">Modo demonstração · dados fictícios. <a href={import.meta.env.BASE_URL}>Abrir instalação real</a></div>}
      {children}
+     <ThirdPartyLicensesFooter />
     </div>
    </main>
   </div>

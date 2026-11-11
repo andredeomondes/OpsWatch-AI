@@ -43,7 +43,7 @@ O escopo inicial é acesso controlado. A concessão MIT e a publicação públic
 - [x] Inventariar o frontend, o binário e os pacotes Alpine da imagem candidata local e reunir os textos verificados. [Avisos de terceiros](../THIRD_PARTY_NOTICES.md)
 - [ ] Definir participantes, modalidade de acesso e artefatos que serão entregues.
 - [ ] Confirmar direitos de uso e entrega da base incorporada, das contribuições e dos assets. Conferir também componentes copiados e gerados quando fizerem parte do pacote.
-- [ ] Incluir os avisos aplicáveis ao conteúdo entregue, inclusive ao frontend servido aos participantes.
+- [x] Disponibilizar os avisos do bundle atual pelo frontend. A página e o acesso pelo navegador foram validados na imagem local. [Validação](PROVENANCE_REVIEW.md#entrega-verificada-dos-avisos-do-frontend)
 - [ ] Se participantes receberem uma cópia da imagem, completar os avisos Alpine e disponibilizar as fontes correspondentes GPL/MPL vinculadas ao digest entregue.
 - [ ] Inventariar separadamente as imagens de terceiros se a distribuição também incluir cópias delas.
 ## Decisões adiadas para eventual publicação open source

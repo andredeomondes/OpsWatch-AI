@@ -50,7 +50,7 @@ A raiz `/app/frontend` da imagem `opswatch-local:sdk-removal` contém 14 arquivo
 - O HTML, quatro chunks JavaScript e um CSS compõem a entrega de código. O chunk de demo contém componentes e fixtures sob demanda.
 - `opswatch-icon-transparent.png` é o ícone referenciado no HTML. Esse ícone e `opswatch-wordmark-transparent.png` aparecem nos layouts. Também estão disponíveis por URL `opswatch-icon.png`, `opswatch-wordmark.png`, `opswatch-ai-logo-transparent.png`, `opswatch-ai-logo-monochrome-transparent.png`, `favicon.svg` e `robots.txt`. A ausência de referência no HTML não retira um arquivo da entrega estática.
 - Inter é referenciada no Google Fonts e seus arquivos não estão na imagem. Os ícones Lucide chegam como parte do JavaScript e seus avisos upstream devem acompanhar a entrega. Os PNGs vêm de `e803655` e o favicon SVG e robots vêm de `c3e4537`. Os direitos da marca e da base continuam sem comprovação suficiente. [Origem e condições dos assets](../THIRD_PARTY_NOTICES.md#assets-ícones-fontes-e-código-copiado)
-- **Lacuna concreta:** a raiz estática não contém arquivo de avisos. A busca nos arquivos HTML, JS e CSS, normalizando espaços e marcadores de comentário, não encontrou os textos integrais de licença coletados para os pacotes incorporados. Os avisos do repositório precisam acompanhar o frontend entregue aos participantes por um mecanismo que permita acessá-los. Verificar essa disponibilidade no artefato do piloto antes de convidar participantes. [Textos de terceiros](THIRD_PARTY_LICENSE_TEXTS.txt)
+- **Lacuna na imagem de referência:** a raiz estática de `opswatch-local:sdk-removal` não contém arquivo de avisos. A busca nos arquivos HTML, JS e CSS, normalizando espaços e marcadores de comentário, não encontrou os textos integrais de licença coletados para os pacotes incorporados. Os avisos do repositório precisam acompanhar o frontend entregue aos participantes por um mecanismo que permita acessá-los. Verificar essa disponibilidade no artefato do piloto antes de convidar participantes. [Textos de terceiros](THIRD_PARTY_LICENSE_TEXTS.txt)
 
 ### Confirmações para o piloto
 
@@ -58,7 +58,15 @@ A raiz `/app/frontend` da imagem `opswatch-local:sdk-removal` contém 14 arquivo
 2. Confirmar que as fixtures do demo são sintéticas ou autorizadas para exibição e que os PNGs, o SVG e seus insumos podem ser usados e servidos no piloto. Identificar ferramenta, arquivos de origem e autorização de uso da marca.
 3. Aprovar o conjunto de arquivos a servir e o meio de entregar os avisos npm e CSS aos participantes. Se algum direito seguir inconclusivo, decidir se o trecho ou asset específico precisa ficar fora de um próximo artefato.
 
-A auditoria não identificou proibição comprovada de executar uma instância privada nem uma falha de funcionamento do código causada pela procedência. Para abrir o piloto a convidados, a entrega atual ainda tem a lacuna verificável de avisos e faltam as confirmações de direitos sobre a base e a marca. A concessão MIT e o pacote de redistribuição da imagem Alpine ficam fora deste recorte enquanto a imagem e o repositório permanecerem com o operador.
+### Entrega verificada dos avisos do frontend
+
+A imagem local `opswatch-local:browser-notices` serve `/third-party-licenses.html` pelo handler estático Go. Os rodapés da instalação, da área autenticada e do demo apontam para a mesma página. Ela contém os 35 textos integrais aplicáveis ao JavaScript e CSS e referencia a licença da fonte Inter. A página está em `artifacts/opswatch-ai/public/` e o Vite a inclui na saída estática. Os documentos internos e avisos de outros artefatos ficam no repositório.
+
+A conferência reconstruiu o frontend a partir do estágio de build com a saída anterior fora da árvore de fontes. Os hashes coincidiram com os arquivos da imagem final. A lista de pacotes incorporados, as duas importações CSS e os textos originais conferem com a página. Quando o bundle mudar, revisar o inventário dos módulos emitidos e atualizar a página e os textos de referência juntos.
+
+O Playwright verificou o link, a leitura dos avisos, a expansão de um texto e o retorno à instalação. As respostas foram HTTP 200 para a página e 404 para os documentos internos testados. O E2E do laboratório passou com bootstrap, telemetria, alerta, incidente, investigação com IA simulada, persistência após reinício e navegação ao demo. Build, typecheck, lint Biome e conferência das rotas OpenAPI passaram.
+
+A lacuna de disponibilização foi resolvida no artefato local. As confirmações de direitos sobre a base, as fixtures e a marca continuam pendentes para a abertura a convidados. A concessão MIT e o pacote de redistribuição da imagem Alpine ficam fora deste recorte enquanto a imagem e o repositório permanecerem com o operador.
 
 ## O que bloqueia cada formato do beta
 

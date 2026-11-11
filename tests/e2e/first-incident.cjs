@@ -1,5 +1,7 @@
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
 const { setTimeout: sleep } = require('node:timers/promises');
 const { chromium } = require('playwright');
 
@@ -28,6 +30,38 @@ async function eventually(check, label, timeout = 45000) {
  throw new Error('Tempo excedido: ' + label);
 }
 
+async function verifyBrowserNotices(page) {
+ const path = '/third-party-licenses.html';
+ const response = await page.request.get(origin + path);
+ assert.equal(response.status(), 200);
+ assert.match(response.headers()['content-type'], /^text\/html\b/);
+ for (const internal of ['/docs/PROVENANCE_REVIEW.md', '/docs/THIRD_PARTY_LICENSE_TEXTS.txt', '/THIRD_PARTY_NOTICES.md']) {
+  assert.equal((await page.request.get(origin + internal)).status(), 404, internal);
+ }
+
+ const collected = readFileSync(join(__dirname, '../../docs/THIRD_PARTY_LICENSE_TEXTS.txt'), 'utf8').replace(/\r\n/g, '\n');
+ const [, ...sections] = collected.split('\n' + '='.repeat(72) + '\n');
+ const expected = {};
+ for (let index = 0; index < sections.length; index += 2) {
+  const label = sections[index];
+  if (label.startsWith('Go ')) break;
+  expected[label] = sections[index + 1].trim();
+ }
+
+ await page.getByRole('link', { name: 'Licenças de terceiros', exact: true }).click();
+ await page.waitForURL(origin + path);
+ await page.getByRole('heading', { name: 'Licenças de terceiros', exact: true }).waitFor();
+ const notices = await page.locator('pre[data-notice]').evaluateAll(elements =>
+  elements.map(element => [element.dataset.notice, element.textContent.trim()]));
+ assert.equal(notices.length, Object.keys(expected).length);
+ assert.deepEqual(Object.fromEntries(notices), expected);
+ await page.locator('details').first().locator('summary').click();
+ await page.locator('details').first().locator('pre').waitFor({ state: 'visible' });
+ await page.getByRole('link', { name: 'Licença SIL Open Font License 1.1 da fonte Inter' }).waitFor();
+ await page.getByRole('link', { name: 'Voltar ao OpsWatch AI' }).click();
+ await page.waitForURL(origin + '/');
+}
+
 async function main() {
  assert.equal(new URL(origin).hostname, '127.0.0.1');
  const token = process.env.OPSWATCH_BOOTSTRAP_TOKEN;
@@ -53,6 +87,7 @@ async function main() {
    return response.json();
   };
   await page.goto(origin);
+  await verifyBrowserNotices(page);
   await button('Continuar').click();
   await field('Nome').fill('Admin do laboratório');
   await field('E-mail').fill('lab@example.test');
@@ -61,6 +96,7 @@ async function main() {
   await field('Código de instalação').fill(token);
   await button('Criar administrador').click();
   await heading('Seu primeiro incidente');
+  assert.equal(await page.getByRole('link', { name: 'Licenças de terceiros', exact: true }).getAttribute('href'), '/third-party-licenses.html');
   assert.deepEqual(await api('investigations/privacy'), { localOnly: true, allowExternal: false });
 
   async function connect(name, kind, endpoint) {
@@ -184,6 +220,9 @@ async function main() {
   assert.deepEqual(await api(path + '/analysis'), report);
   assert.deepEqual(await api(path + '/progress'), checkpoints);
   assert.deepEqual(await api(path + '/evidence'), evidence);
+  await page.goto(origin + '/demo/overview', { waitUntil: 'domcontentloaded' });
+  await page.getByText('Modo demonstração · dados fictícios.', { exact: false }).first().waitFor();
+  assert.equal(await page.getByRole('link', { name: 'Licenças de terceiros', exact: true }).getAttribute('href'), '/third-party-licenses.html');
   assert.deepEqual(errors, []);
   console.log('E2E do laboratório aprovado. Telemetria, alerta e incidente reais. IA: ' + (liveModel ? 'Ollama local real' : 'adaptador simulado') + '.');
  } finally {

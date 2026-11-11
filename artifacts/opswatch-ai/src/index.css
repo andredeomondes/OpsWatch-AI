@@ -94,6 +94,8 @@ tbody tr:hover { background:#141414; }
 .primary-cell { color:#e7e7e7; font-weight:500; }
 .mono { font-family:var(--app-font-mono); font-size:11px; }
 .muted { color:#777; }
+.third-party-licenses-footer { margin-top:24px; font-size:12px; color:#b9b9b9; }
+.third-party-licenses-footer a { text-decoration:underline; text-underline-offset:3px; }
 .secondary { color:#a3a3a3; }
 .status { display:inline-flex; align-items:center; gap:7px; color:#c4c4c4; }
 .status .dot { width:5px; height:5px; }

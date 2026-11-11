@@ -1,3 +1,4 @@
+import { ThirdPartyLicensesFooter } from '../ThirdPartyLicensesFooter';
 import { useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Activity, Bell, ChevronLeft, ChevronRight, Database, Search, Settings, Server, ShieldAlert, Telescope, Menu, X, LayoutDashboard } from 'lucide-react';
@@ -50,6 +51,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
    <main className="content">
     <div className="notice mode-notice">Modo demonstração · dados fictícios. <a href={import.meta.env.BASE_URL}>Abrir instalação real</a></div>
     {children}
+    <ThirdPartyLicensesFooter />
    </main>
   </div>
   {notice&&<div role="status" className="toast">{notice}<button className="icon-button" aria-label="Dispensar notificação" onClick={()=>notify('')}><X/></button></div>}

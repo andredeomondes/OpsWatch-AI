@@ -1,3 +1,4 @@
+import { ThirdPartyLicensesFooter } from '../../components/ThirdPartyLicensesFooter';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, NavLink, Navigate, Route, Routes } from 'react-router-dom';
@@ -84,6 +85,7 @@ export default function RealWorkspace({ user, message, logoutError, leaving, onS
      <Route path="/settings/password" element={<PasswordPage onSessionEnded={onSessionEnded}/>}/>
      <Route path="*" element={<><PageHeader title="Recurso não encontrado" subtitle="Este endereço não corresponde a um recurso da instalação."/><LinkButton to="/overview">Voltar à visão geral</LinkButton></>}/>
     </Routes>
+    <ThirdPartyLicensesFooter />
    </main>
   </div>
  </div>;
