@@ -4,6 +4,25 @@ O `package.json` raiz declara MIT desde o commit inicial `133c0f1`. O pacote est
 
 Antes de criar o LICENSE, o responsável precisa confirmar o titular ou a entidade, os anos do aviso, o alcance da concessão sobre backend, frontend, documentação e marca e a autorização sobre a base gerada e contribuições recebidas. O texto MIT exige preservar o aviso de copyright e a permissão nas cópias abrangidas. [Texto MIT](https://opensource.org/license/mit)
 
+## Preparação final para a primeira distribuição
+
+O [inventário de avisos](../THIRD_PARTY_NOTICES.md) distingue o conteúdo da imagem final, as referências externas e as ferramentas de desenvolvimento. O [apêndice de textos](THIRD_PARTY_LICENSE_TEXTS.txt) reúne avisos das versões npm e Go incorporadas, a referência shadcn e os textos Alpine já conferidos.
+
+A verificação usou o digest local da imagem amd64, os metadados de compilação do binário e o banco APK instalado. O build de auditoria registrou os módulos com bytes renderizados e reproduziu os hashes SHA-256 dos arquivos estáticos da imagem. Foram identificados 33 pacotes JavaScript, duas importações CSS, nove módulos Go externos e 16 pacotes APK. As dez receitas Alpine foram obtidas pelas revisões registradas no banco APK. A primeira tentativa de instrumentar o bundle falhou com identificadores virtuais do Rollup. Após normalizar os identificadores, a coleta passou e a saída foi comparada por hash.
+
+O material coletado cobre os avisos npm e Go identificados. A imagem ainda exige os avisos restantes de Alpine e a preparação da fonte correspondente para os componentes GPL e MPL. O arquivo de OpenSSL do espelho consultado divergiu do checksum da receita. Foi anexado apenas o texto verificado na tag upstream. Antes da distribuição, conferir os avisos e as fontes exatas dos pacotes efetivamente publicados e verificar que o destinatário consegue obtê-los. [Obrigações da imagem](../THIRD_PARTY_NOTICES.md#pacotes-alpine-na-imagem-final)
+
+A base do Replit, os componentes de origem provável shadcn, o cliente gerado e os arquivos de marca têm evidências de procedência parcial. As revisões copiadas, a autorização sobre as customizações e os direitos sobre a base, a especificação de entrada e os assets continuam pendentes. Os commits identificam quem adicionou os arquivos, sem comprovar titularidade. [Inventário de procedência](../THIRD_PARTY_NOTICES.md#assets-ícones-fontes-e-código-copiado)
+
+O rascunho MIT permanece em `docs/LICENSE_MIT_DRAFT.txt`. Para finalizar, registrar as respostas do responsável:
+
+1. Qual é o nome legal de cada titular e quais anos devem constar no aviso de copyright?
+2. Quem tem autoridade para autorizar a distribuição sob MIT do backend, frontend, documentação e exemplos? A autorização abrange as contribuições e a base inicial gerada no Replit? Quais registros sustentam essa autorização?
+3. Quais são os arquivos ou revisões de origem dos componentes copiados ou adaptados e da especificação que alimenta o Orval? Quais termos cobrem as adaptações e os arquivos gerados?
+4. Quem produziu os PNGs e o favicon e sob quais termos? Existe autorização para redistribuir esses assets? A marca entra na concessão MIT ou terá condições próprias?
+
+**Status:** a concessão MIT do código do projeto continua pendente. A distribuição da imagem também depende da conferência e inclusão dos avisos e fontes correspondentes ao digest publicado. Os componentes de terceiros continuam regidos pelos termos próprios.
+
 ## Origem e alcance da revisão (10/11/2026)
 
 | Grupo | Evidência de origem | Situação dos direitos |
