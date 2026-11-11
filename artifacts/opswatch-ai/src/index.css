@@ -389,3 +389,14 @@ a.primary-cell:hover { color:var(--accent); }
 
 .third-party-licenses-footer { margin-top:24px; font-size:12px; color:var(--muted); }
 .third-party-licenses-footer a { text-decoration:underline; text-underline-offset:3px; }
+
+
+@media (prefers-reduced-motion: no-preference) {
+ .orb-a { animation: demo-orb-drift 19s ease-in-out infinite alternate; --drift-x:90px; --drift-y:70px; }
+ .orb-b { animation: demo-orb-drift 23s ease-in-out infinite alternate; --drift-x:-80px; --drift-y:90px; }
+ .orb-c { animation: demo-orb-drift 27s ease-in-out infinite alternate; --drift-x:70px; --drift-y:-60px; }
+}
+
+@keyframes demo-orb-drift {
+ to { transform:translate(var(--drift-x),var(--drift-y)); }
+}

@@ -20,3 +20,5 @@ Para uma instalação candidata em VPS, use o [roteiro de piloto self-hosted](PI
 Use `docker compose stop` para parar o ambiente preservando o volume. Rode `go test ./...` e `go vet ./...` no diretório `backend`. Para habilitar as suítes de integração, defina `OPSWATCH_TEST_DATABASE_URL` com uma base PostgreSQL descartável e vazia. As suítes criam tabelas e um schema de teste nessa base.
 
 O frontend usa a base visual da cópia local OpsWatch-AI-ui. O botão de tema está na instalação, na área autenticada e no demo, e a preferência é salva no navegador. Neste incremento foram conferidos typecheck, build Vite em Linux, lint Biome e alternância de tema com recarregamento no demo.
+
+A demonstração recebeu o fundo animado da referência visual, com animação CSS desativada quando o navegador solicita movimento reduzido. O build Docker passou com typecheck e build do frontend. A integração da interface autenticada e das demais animações precede a atualização da main.

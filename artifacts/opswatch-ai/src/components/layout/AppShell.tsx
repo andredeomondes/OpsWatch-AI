@@ -35,7 +35,9 @@ export default function AppShell({ children }: { children: ReactNode }) {
   else if(alert)navigate(`/alerts/${alert.id}`);
   else notify(`Nenhum resultado local encontrado para “${query}”.`);
  };
- return <div className="app-shell">
+ return <>
+  <div className="ambient" aria-hidden="true"><i className="orb orb-a"/><i className="orb orb-b"/><i className="orb orb-c"/></div>
+  <div className="app-shell">
   <aside className={`sidebar ${collapsed?'collapsed':''} ${mobile?'mobile-open':''}`}>
    <Link to="/overview" className="brand" aria-label="OpsWatch AI, visão geral">
     <Wordmark />
@@ -48,7 +50,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   <div className="main-column">
    <header className="topbar">
     <div className="top-left"><button className="icon-button mobile-menu" aria-label="Abrir navegação" onClick={()=>setMobile(!mobile)}><Menu/></button><button className="icon-button" aria-label={collapsed?'Expandir menu':'Recolher menu'} onClick={()=>setCollapsed(!collapsed)}>{collapsed?<ChevronRight/>:<ChevronLeft/>}</button><div className="breadcrumb">{crumbs.length?`OpsWatch  /  ${crumbs.join('  /  ')}`:'OpsWatch'}</div></div>
-     <div className="top-actions"><ThemeToggle /><label className="search-wrap"><Search/><input className="header-search" placeholder="Buscar..." aria-label="Busca global" onKeyDown={event=>{if(event.key==='Enter')searchWorkspace(event.currentTarget.value);}}/></label><div className="connection"><i className="dot"/><span>LOCAL · SIMULADO</span></div><button className="icon-button" aria-label="Notificações" onClick={()=>notify('Você está em dia. Nenhuma notificação pendente.')}><Bell/></button><button className="icon-button" aria-label="Menu do usuário" onClick={()=>notify(`Usuário local: ${currentUser} · sessão simulada`)}><span className="avatar">{currentUser.split(' ').map(part=>part[0]).join('').slice(0,2)}</span></button></div>
+     <div className="top-actions"><ThemeToggle /><label className="search-wrap"><Search/><input className="header-search" placeholder="Buscar..." aria-label="Busca global" onKeyDown={event=>{if(event.key==='Enter')searchWorkspace(event.currentTarget.value);}}/></label><div className="connection"><i className="dot"/><span>Local · simulado</span></div><button className="icon-button" aria-label="Notificações" onClick={()=>notify('Você está em dia. Nenhuma notificação pendente.')}><Bell/></button><button className="icon-button" aria-label="Menu do usuário" onClick={()=>notify(`Usuário local: ${currentUser} · sessão simulada`)}><span className="avatar">{currentUser.split(' ').map(part=>part[0]).join('').slice(0,2)}</span></button></div>
    </header>
    <main className="content">
     <div className="notice mode-notice">Modo demonstração · dados fictícios. <a href={import.meta.env.BASE_URL}>Abrir instalação real</a></div>
@@ -57,5 +59,5 @@ export default function AppShell({ children }: { children: ReactNode }) {
    </main>
   </div>
   {notice&&<div role="status" className="toast">{notice}<button className="icon-button" aria-label="Dispensar notificação" onClick={()=>notify('')}><X/></button></div>}
- </div>;
+ </div></>;
 }
