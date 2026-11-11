@@ -43,7 +43,7 @@ O proprietário opera a instância privada e os convidados usam o navegador. O p
 
 ### Pendências técnicas na instância alvo
 
-- [ ] Verificar HTTPS, firewall, upstream e restrição a convidados no host autorizado. A autenticação do app protege suas APIs. O template Nginx atual encaminha HTML, avisos, assets e demo sem uma barreira de convite própria. O acesso privado precisa abranger essas rotas na rede ou no proxy e ser testado com um convidado e com uma origem sem acesso.
+- [ ] Ativar a allowlist HTTPS do perfil opcional e verificar HTTPS público, firewall, upstream e restrição a convidados no host autorizado. A proteção de todas as rotas, ACME, login, sessão e avisos passaram com certificado local. Verificar a configuração do VPS com um convidado e uma origem fora da lista. [Configuração do acesso privado](PILOT_VPS.md#acesso-privado-no-nginx)
 - [ ] Usar a imagem Go com frontend estático no piloto. Os servidores Vite avulsos do produto e do sandbox escutam em `0.0.0.0` e aceitam qualquer host na configuração atual. A verificação Compose não cobre essa execução avulsa.
 - [ ] No host autorizado, conferir o digest em uso, os avisos por HTTP, login, sessão e recuperação antes dos convites. Os ensaios anteriores em Compose e Nginx foram locais. O resultado da CI hospedada pertence ao SHA histórico, não ao lote local.
 - [ ] Confirmar o fluxo de backup e restauração e o escopo de IA local no ambiente do piloto. Os resultados de fixture não medem a infraestrutura alvo.
