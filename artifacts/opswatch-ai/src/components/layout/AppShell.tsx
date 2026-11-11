@@ -1,3 +1,5 @@
+import { ThemeToggle } from '../../app/theme';
+import { BrandIcon, Wordmark } from '../shared/Logo';
 import { ThirdPartyLicensesFooter } from '../ThirdPartyLicensesFooter';
 import { useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
@@ -36,8 +38,8 @@ export default function AppShell({ children }: { children: ReactNode }) {
  return <div className="app-shell">
   <aside className={`sidebar ${collapsed?'collapsed':''} ${mobile?'mobile-open':''}`}>
    <Link to="/overview" className="brand" aria-label="OpsWatch AI, visão geral">
-    <img className="brand-wordmark" src={import.meta.env.BASE_URL + 'opswatch-wordmark-transparent.png'} width={384} height={101} alt="" />
-    <img className="brand-icon" src={import.meta.env.BASE_URL + 'opswatch-icon-transparent.png'} width={96} height={96} alt="" />
+    <Wordmark />
+    <BrandIcon />
    </Link>
     <div className="instance-name">Instância · {settings.instanceName}</div>
    <nav aria-label="Navegação principal">{sections.map(section=><div className="nav-group" key={section.label}><div className="nav-label">{section.label}</div>{section.links.map(([to,label,Icon])=><NavLink key={to} to={to} className={({isActive})=>`nav-item ${isActive || (to==='/settings/general' && location.pathname.startsWith('/settings'))?'active':''}`} onClick={()=>setMobile(false)} title={collapsed?label:undefined}><Icon aria-hidden="true"/><span>{label}</span></NavLink>)}</div>)}</nav>
@@ -46,7 +48,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   <div className="main-column">
    <header className="topbar">
     <div className="top-left"><button className="icon-button mobile-menu" aria-label="Abrir navegação" onClick={()=>setMobile(!mobile)}><Menu/></button><button className="icon-button" aria-label={collapsed?'Expandir menu':'Recolher menu'} onClick={()=>setCollapsed(!collapsed)}>{collapsed?<ChevronRight/>:<ChevronLeft/>}</button><div className="breadcrumb">{crumbs.length?`OpsWatch  /  ${crumbs.join('  /  ')}`:'OpsWatch'}</div></div>
-     <div className="top-actions"><label className="search-wrap"><Search/><input className="header-search" placeholder="Buscar..." aria-label="Busca global" onKeyDown={event=>{if(event.key==='Enter')searchWorkspace(event.currentTarget.value);}}/></label><div className="connection"><i className="dot"/><span>LOCAL · SIMULADO</span></div><button className="icon-button" aria-label="Notificações" onClick={()=>notify('Você está em dia. Nenhuma notificação pendente.')}><Bell/></button><button className="icon-button" aria-label="Menu do usuário" onClick={()=>notify(`Usuário local: ${currentUser} · sessão simulada`)}><span className="avatar">{currentUser.split(' ').map(part=>part[0]).join('').slice(0,2)}</span></button></div>
+     <div className="top-actions"><ThemeToggle /><label className="search-wrap"><Search/><input className="header-search" placeholder="Buscar..." aria-label="Busca global" onKeyDown={event=>{if(event.key==='Enter')searchWorkspace(event.currentTarget.value);}}/></label><div className="connection"><i className="dot"/><span>LOCAL · SIMULADO</span></div><button className="icon-button" aria-label="Notificações" onClick={()=>notify('Você está em dia. Nenhuma notificação pendente.')}><Bell/></button><button className="icon-button" aria-label="Menu do usuário" onClick={()=>notify(`Usuário local: ${currentUser} · sessão simulada`)}><span className="avatar">{currentUser.split(' ').map(part=>part[0]).join('').slice(0,2)}</span></button></div>
    </header>
    <main className="content">
     <div className="notice mode-notice">Modo demonstração · dados fictícios. <a href={import.meta.env.BASE_URL}>Abrir instalação real</a></div>

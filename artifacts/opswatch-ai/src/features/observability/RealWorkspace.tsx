@@ -1,3 +1,5 @@
+import { ThemeToggle } from '../../app/theme';
+import { BrandIcon, Wordmark } from '../../components/shared/Logo';
 import { ThirdPartyLicensesFooter } from '../../components/ThirdPartyLicensesFooter';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -36,8 +38,8 @@ export default function RealWorkspace({ user, message, logoutError, leaving, onS
  return <div className="app-shell real-workspace">
   <aside className={`sidebar ${mobile ? 'mobile-open' : ''}`}>
    <Link className="brand" to="/overview" aria-label="OpsWatch AI, visão geral" onClick={() => setMobile(false)}>
-    <img className="brand-wordmark" src={import.meta.env.BASE_URL + 'opswatch-wordmark-transparent.png'} width={384} height={101} alt=""/>
-    <img className="brand-icon" src={import.meta.env.BASE_URL + 'opswatch-icon-transparent.png'} width={96} height={96} alt=""/>
+    <Wordmark />
+    <BrandIcon />
    </Link>
    <div className="instance-name">Instalação local</div>
    <nav className="nav-group" aria-label="Navegação principal">
@@ -52,7 +54,7 @@ export default function RealWorkspace({ user, message, logoutError, leaving, onS
      <button className="icon-button mobile-menu" aria-label={mobile ? 'Fechar navegação' : 'Abrir navegação'} aria-expanded={mobile} onClick={() => setMobile(open => !open)}><Menu/></button>
      <span className="breadcrumb">OpsWatch · Instalação local</span>
     </div>
-    <div className="top-actions">
+    <div className="top-actions"><ThemeToggle />
      <span className="connection"><i className="dot"/><span>{user.name} · {roleLabel[user.role]}</span></span>
      <Button onClick={onSignOut} disabled={leaving}>{leaving ? 'Saindo…' : 'Sair'}</Button>
     </div>

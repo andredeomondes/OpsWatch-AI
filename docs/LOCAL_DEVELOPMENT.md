@@ -18,3 +18,5 @@ Para testar com uma API isolada que gera métricas, logs e alertas, siga [Seu pr
 Para uma instalação candidata em VPS, use o [roteiro de piloto self-hosted](PILOT_VPS.md), com proxy HTTPS, imagem versionada, backup e rollback.
 
 Use `docker compose stop` para parar o ambiente preservando o volume. Rode `go test ./...` e `go vet ./...` no diretório `backend`. Para habilitar as suítes de integração, defina `OPSWATCH_TEST_DATABASE_URL` com uma base PostgreSQL descartável e vazia. As suítes criam tabelas e um schema de teste nessa base.
+
+O frontend usa a base visual da cópia local OpsWatch-AI-ui. O botão de tema está na instalação, na área autenticada e no demo, e a preferência é salva no navegador. Neste incremento foram conferidos typecheck, build Vite em Linux, lint Biome e alternância de tema com recarregamento no demo.

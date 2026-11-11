@@ -1,3 +1,5 @@
+import { ThemeToggle } from '../../app/theme';
+import { Wordmark } from '../../components/shared/Logo';
 import { ThirdPartyLicensesFooter } from '../../components/ThirdPartyLicensesFooter';
 import type { ReactNode } from 'react';
 
@@ -6,7 +8,8 @@ export function SetupLayout({ demo = false, children }: { demo?: boolean; childr
   <div className="setup">
    <aside className="setup-aside">
     <div className="brand setup-brand">
-     <img className="brand-wordmark" src={import.meta.env.BASE_URL + 'opswatch-wordmark-transparent.png'} width={384} height={101} alt="OpsWatchAI" />
+     <Wordmark label="OpsWatch AI" />
+     <ThemeToggle />
     </div>
     <div className="setup-copy setup-intro">
      <div className="field-label">{demo ? 'MODO DEMONSTRAÇÃO' : 'INSTALAÇÃO LOCAL'}</div>
