@@ -58,7 +58,64 @@ O sandbox independente ainda usa cartographer e runtime-error-modal; removê-los
 
 A tentativa de inventário de todo o workspace falhou por índice ausente no store pnpm (`@types/cookie-parser`). Portanto, o inventário de 228 pacotes cobre o frontend selecionado, não certifica todos os pacotes legados do monorepo. Nenhuma ausência de licença foi convertida em aprovação.
 
-## Validação deste incremento
+## Auditoria dos consumidores legados do sandbox — 10/11/2026
+
+Escopo documental sobre `4ceb8c9`, na branch `dev/opswatch-foundation`. Nenhum consumidor, dependência, configuração ou arquivo gerado foi removido ou alterado neste incremento.
+
+### Pontos de utilização e finalidade
+
+| Componente | Declarações e utilização efetiva | Finalidade e licença |
+| --- | --- | --- |
+| `@replit/vite-plugin-cartographer@0.5.21` | `artifacts/mockup-sandbox/package.json`; catálogo em `pnpm-workspace.yaml`; catálogo, importer do sandbox, resolução e snapshot em `pnpm-lock.yaml`. Único import executável encontrado: `artifacts/mockup-sandbox/vite.config.ts`, import dinâmico e chamada `cartographer({root: …})` | Instrumentação/inspeção visual Replit; ativado quando `NODE_ENV !== "production"` e `REPL_ID` está definido. Licença não identificada |
+| `@replit/vite-plugin-runtime-error-modal@0.0.6` | Mesmo manifest, catálogo e seções de lockfile. Único import executável encontrado: `artifacts/mockup-sandbox/vite.config.ts`, import estático e chamada `runtimeErrorOverlay()` | Overlay de erros em desenvolvimento. O código instalado limita `apply` a `env.command === "serve" && !config.ssr`. Licença não identificada |
+| `@workspace/mockup-sandbox@2.0.0` | Descoberto pelo glob `artifacts/*` do workspace. `artifacts/mockup-sandbox/.replit-artifact/artifact.toml` registra o canvas `/__mockup`, porta 8081 e `pnpm --filter @workspace/mockup-sandbox run dev` | Servidor independente de pré-visualização de componentes; privado no manifest, sem licença própria identificada. Isso não concede direitos de redistribuição |
+| `mockupPreviewPlugin.ts` (código local) | Importado pelo Vite do sandbox; incluído no seu tsconfig. Usa `fast-glob` e `chokidar` para descobrir arquivos TSX, gerar `src/.generated/mockup-components.ts` e acompanhar adição/remoção de mockups | Sustenta a galeria e `/preview/<componente>` do `src/App.tsx`; independente dos dois plugins Replit e do SDK. Direitos de origem seguem a revisão da base gerada |
+| `@replit/connectors-sdk@0.4.3` | Declarado apenas no `package.json` raiz e no importer/resolução/snapshot do lockfile; nenhum import encontrado nos fontes, testes ou scripts versionados | README o descreve como cliente de identidade, conexões e proxy OpenInt. Não é o mecanismo de preview. Sem licença identificada; permanece inalterado |
+
+As demais ocorrências dos nomes dos plugins nos arquivos versionados são referências documentais nesta revisão; não há consumidor executável remanescente no frontend principal. O mapa gerado do sandbox está vazio e não há arquivos de mockup no diretório esperado `src/components/mockups` neste checkout. A galeria e o gerador continuam sendo funcionalidades existentes: não se deve confundir ausência de exemplos cadastrados com autorização para apagar o servidor.
+
+### Dependências e necessidade para o OpsWatch
+
+- Não foi encontrada dependência de pacote ou import entre sandbox e frontend principal, em qualquer direção, nem entre sandbox e SDK. O frontend depende de `@workspace/api-client-react`, que depende de React/TanStack; o sandbox declara bibliotecas diretamente. Ambos compartilham catálogo, lockfile e `tsconfig.base.json`, não componentes por import. O `/demo` pertence ao frontend principal e não depende do canvas.
+- Os plugins não declaram o SDK como dependência e a busca nas distribuições instaladas não encontrou referência ao SDK. Cartographer declara Babel parser/traverse/types, `magic-string` e `modern-screenshot`; runtime-error-modal declara `@jridgewell/trace-mapping`. O SDK não declara dependências. Compartilhar o namespace Replit não cria uma ligação funcional entre esses componentes.
+- Desenvolvimento do produto: o comando filtrado do frontend e o backend Go não iniciam o sandbox. O canvas Replit o inicia separadamente conforme seu artifact. Não há evidência de necessidade para desenvolver ou executar os fluxos do OpsWatch; seu uso manual fora do checkout não foi observado.
+- Build/typecheck globais: `package.json` raiz executa build recursivo e typecheck com filtro `./artifacts/**`, portanto **inclui o sandbox**. Não afirmar que ele está desligado de todos os comandos de desenvolvimento. `tsconfig.json` raiz referencia apenas bibliotecas, mas o script complementar inclui os artifacts.
+- Testes/CI: nenhum E2E ou fixture inspecionado referencia o canvas. `.github/workflows/quality.yml` instala e verifica `@workspace/opswatch-ai...` e constrói a imagem do produto; não executa o build do sandbox. A auditoria pnpm inicial consulta o workspace e depois filtra pelo grafo do produto, portanto alterações no lockfile ainda exigem conferir esse processo.
+- `scripts/post-merge.sh`, referenciado pela configuração Replit, faz instalação global congelada e depois `pnpm --filter db push`. Não foi executado: o hook não é uma validação documental e pode alterar banco. Uma futura limpeza precisa considerar a instalação global, sem introduzir alterações de banco nesse recorte.
+
+### Docker: contexto, estágio intermediário e imagem final
+
+`backend/Dockerfile` copia manifests da raiz, do frontend e de `lib/api-client-react`; copia fontes apenas do frontend e dessa biblioteca. Não copia nem compila o sandbox. `.dockerignore` não exclui explicitamente seu diretório: ele pode integrar o contexto enviado ao builder, o que é diferente de entrar em uma camada da imagem.
+
+Foram inspecionadas, sem rebuild, as imagens locais produzidas no incremento anterior:
+
+| Artefato | Resultado observado |
+| --- | --- |
+| Estágio frontend `opswatch-local:licensing-frontend` | Sem diretório do sandbox ou pacotes dos dois plugins; **SDK da raiz presente** em `/src/node_modules/.pnpm/@replit+connectors-sdk@0.4.3`. A instalação filtrada não excluiu esse pacote da raiz |
+| Imagem final `opswatch-local:licensing-review`, ID `sha256:aae94470686144b8391d2efbd2e614b2c3b5b92d6dd3c8105665eeb63094c2ba` | Dockerfile e inspeção de `/app` e `/usr/local` mostram binário Go e arquivos estáticos, sem diretórios de sandbox, SDK, plugins ou `node_modules` nesses caminhos. Busca nos HTML/JS não encontrou marcadores `mockup-preview`, `mockup-sandbox`, `@replit/connectors-sdk`, `runtime-error-plugin`, `data-replit-metadata` ou `REPLIT_APP_THEME_TOKENS` |
+
+A ausência observada é específica dessas imagens e do Dockerfile atual. A busca de strings isolada não prova exclusão de código minificado; a conclusão combina o grafo de imports, os COPY multi-stage e a inspeção dos arquivos. Compartilhar cache/estágios de build ou distribuir o código completo requer avaliar os componentes ali presentes, mesmo que não entrem na imagem final.
+
+### Metadados e permissões
+
+Nesta auditoria foram repetidas consultas `npm view PACOTE@VERSÃO name version license repository --json` ao registry oficial para os dois plugins e o SDK. As três consultas retornaram nome e versão, sem license/repository. Os três manifests instalados também não trazem esses campos; a busca recursiva por LICENSE, NOTICE e COPYING em suas distribuições não encontrou textos. O README do SDK identifica a finalidade, sem conceder licença. Não foi presumida licença MIT a partir do namespace, de `private: true` ou do manifest raiz.
+
+Referências das versões: [cartographer](https://www.npmjs.com/package/@replit/vite-plugin-cartographer/v/0.5.21), [runtime-error-modal](https://www.npmjs.com/package/@replit/vite-plugin-runtime-error-modal/v/0.0.6), [SDK](https://www.npmjs.com/package/@replit/connectors-sdk/v/0.4.3). Os direitos sobre o código local do sandbox também continuam dependentes da confirmação de origem já documentada. Não foram adicionadas autorizações presumidas.
+
+### Alternativas e próximos incrementos atômicos
+
+1. **Recomendado: retirar somente o consumidor de runtime-error-modal do sandbox.** Remover import/chamada e dependência direta, e então catálogo/resolução/snapshot se não houver outro consumidor. Manter o sandbox e seu `mockupPreviewPlugin`; não adicionar biblioteca substituta. Perde-se o overlay específico Replit, mantendo o diagnóstico nativo do Vite. Validar instalação congelada, typecheck/build do sandbox, galeria, preview de uma fixture temporária e HMR/erro de desenvolvimento. Commit sugerido: `build(sandbox): remove Replit runtime error overlay`.
+2. **Retirar cartographer em outro incremento.** Remover apenas sua importação condicional, dependência e registros exclusivos. Perde-se a inspeção/instrumentação visual Replit; preservar geração e preview. Validar com e sem `REPL_ID`, galeria, preview/HMR e ausência de scripts injetados. Conferir o lockfile sem atualizar versões mantidas. Commit sugerido: `build(sandbox): remove Replit canvas instrumentation`.
+3. **Decidir sobre o sandbox após preservar seu funcionamento sem plugins.** Manter como ferramenta opcional é viável. Removê-lo inteiro eliminaria o serviço canvas `/__mockup`, preview, watcher, componentes e descoberta global do pacote. Se seu abandono for confirmado, tratar diretório, artifact, catálogo/lock e referências como uma mudança lógica própria; validar scripts globais e frontend/Docker. Não apagar apenas os pacotes enquanto o Vite ainda os importa.
+4. **SDK da raiz: incremento independente e posterior.** Confirmar novamente ausência de consumidores e remover manifest/lock sem misturar com a limpeza do sandbox. Validar instalação da raiz e Docker, inclusive ausência no estágio intermediário; manter os avisos de terceiros e demais versões.
+
+A remoção integral do sandbox não é o menor passo necessário para eliminar os consumidores sem licença identificada. Substituir os dois plugins por outras bibliotecas também não é necessário para preservar o preview local; as integrações específicas do editor seriam explicitamente retiradas e documentadas.
+
+### Verificação desta auditoria documental
+
+Foram lidos manifests, catálogos, lockfile, configs Vite/TypeScript/Replit, gerador, App, scripts globais, CI, Dockerfile e testes; realizadas buscas nos arquivos versionados e inspeções das distribuições e das duas imagens locais. As consultas npm tiveram sucesso. Não foram executados build, Go tests, typecheck ou E2E novamente: nenhum código ou configuração foi alterado, e a auditoria não pretende validar antecipadamente as remoções propostas. Links locais e `git diff --check` são verificados antes do commit documental. Nenhum serviço persistente foi iniciado, volume alterado, hook executado ou recurso externo modificado.
+
+## Validação do incremento anterior (remoção no frontend)
 
 Commit técnico local: `a231956` (`build(frontend): remove legacy Replit development plugins`).
 
