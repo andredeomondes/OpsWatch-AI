@@ -54,7 +54,7 @@ Esses recursos opcionais do editor Replit não são necessários ao desenvolvime
 
 ### Pendências fora do grafo do produto
 
-O sandbox independente ainda usa cartographer e runtime-error-modal; removê-los sem tratar esse consumidor quebraria sua configuração. Seus termos continuam desconhecidos. A raiz também declara `@replit/connectors-sdk@0.4.3`, sem imports encontrados no código nem license/repository ou arquivo de licença na distribuição instalada. Ele não faz parte do grafo selecionado do frontend; sua remoção é um incremento separado de limpeza do workspace. Não distribuir o repositório completo como se todo conteúdo estivesse licenciado sob MIT.
+Na auditoria anterior, o sandbox independente ainda usava cartographer e runtime-error-modal; remover os pacotes sem tratar esse consumidor quebraria sua configuração. Seus termos continuavam desconhecidos. A remoção posterior apenas do runtime-error-modal está registrada abaixo. A raiz também declara `@replit/connectors-sdk@0.4.3`, sem imports encontrados no código nem license/repository ou arquivo de licença na distribuição instalada. Ele não faz parte do grafo selecionado do frontend; sua remoção é um incremento separado de limpeza do workspace. Não distribuir o repositório completo como se todo conteúdo estivesse licenciado sob MIT.
 
 A tentativa de inventário de todo o workspace falhou por índice ausente no store pnpm (`@types/cookie-parser`). Portanto, o inventário de 228 pacotes cobre o frontend selecionado, não certifica todos os pacotes legados do monorepo. Nenhuma ausência de licença foi convertida em aprovação.
 
@@ -114,6 +114,31 @@ A remoção integral do sandbox não é o menor passo necessário para eliminar 
 ### Verificação desta auditoria documental
 
 Foram lidos manifests, catálogos, lockfile, configs Vite/TypeScript/Replit, gerador, App, scripts globais, CI, Dockerfile e testes; realizadas buscas nos arquivos versionados e inspeções das distribuições e das duas imagens locais. As consultas npm tiveram sucesso. Não foram executados build, Go tests, typecheck ou E2E novamente: nenhum código ou configuração foi alterado, e a auditoria não pretende validar antecipadamente as remoções propostas. Links locais e `git diff --check` são verificados antes do commit documental. Nenhum serviço persistente foi iniciado, volume alterado, hook executado ou recurso externo modificado.
+
+## Remoção do runtime-error-modal no sandbox — 10/11/2026
+
+Incremento sobre `80a6547`: removidos somente o import e a chamada `runtimeErrorOverlay()` de `artifacts/mockup-sandbox/vite.config.ts`, a dependência direta do manifest do sandbox e os registros exclusivos no catálogo e lockfile. A busca final não encontrou referências executáveis/configuráveis restantes a esse plugin no sandbox, catálogo ou lockfile. As referências históricas nesta documentação foram preservadas. O diff do lockfile contém somente exclusões do pacote; nenhuma versão mantida foi atualizada. `@jridgewell/trace-mapping` permanece necessário a outros consumidores.
+
+O overlay adicional do Replit para erros de execução deixa de existir. Ele não participa da descoberta de componentes, do preview ou do HMR. Não foi adicionada biblioteca substituta. O teste do diagnóstico nativo do Vite cobre erro de compilação/sintaxe e recuperação, não promete reproduzir o antigo overlay de erros de execução.
+
+Validação efetivamente executada em Docker Linux, Node 24 e pnpm 10.34.9:
+
+| Verificação | Resultado |
+| --- | --- |
+| Instalação do sandbox com `pnpm --filter @workspace/mockup-sandbox... install --frozen-lockfile` | Aprovada, incluindo scripts de instalação, em imagem de teste baseada no estágio frontend local. Lockfile aceito sem nova resolução; nenhuma dependência substituta adicionada |
+| `pnpm --filter @workspace/mockup-sandbox run typecheck` | Aprovado |
+| `PORT=5173 BASE_PATH=/__mockup pnpm --filter @workspace/mockup-sandbox run build` | Aprovado |
+| Servidor `pnpm --filter @workspace/mockup-sandbox run dev` | Inicializado e acessado via `127.0.0.1:18563`, com base `/__mockup` |
+| Preview e geração | Playwright confirmou a galeria, a descoberta de uma fixture TSX criada após iniciar o servidor e sua renderização em `/__mockup/preview/RuntimeRemovalFixture` |
+| HMR/Fast Refresh | Alteração do texto v1 → v2 apareceu sem navegação/reload; contador React continuou em 1 e marcador da página foi preservado |
+| Diagnóstico nativo | Erro de sintaxe controlado exibiu `vite-error-overlay`; corrigir a fixture removeu o overlay e renderizou v3 |
+| Frontend principal e imagem final | `docker build -f backend/Dockerfile -t opswatch-local:runtime-removal .` aprovado, com instalação congelada, typecheck e build do frontend principal; build Go reutilizou cache |
+| Exclusão de legados na imagem final | Busca de diretórios e marcadores em `/app`, `/usr/local` e HTML/JS não encontrou sandbox, plugins, SDK ou `node_modules`. Todas as camadas RootFS são idênticas às da imagem anterior `opswatch-local:licensing-review` |
+| Preservação do escopo | `git diff --exit-code 80a6547 -- artifacts/opswatch-ai package.json` sem diferenças; cartographer e SDK continuam instalados no ambiente de teste, e runtime-error-modal está ausente |
+
+Dockerfile e script Playwright temporários ficaram em `tmp/`, ignorado pelo Git. A fixture e as alterações do mapa gerado ocorreram apenas no filesystem do container `opswatch-sandbox-runtime-check`, sem mount de fontes ou volumes do projeto. O servidor de teste foi parado ao concluir. Não foram alterados o frontend principal, cartographer, SDK, configurações de rede do repositório ou fontes geradas no checkout. Nenhum teste Go de domínio ou CI hospedada foi executado neste recorte de configuração frontend.
+
+Próximo incremento mínimo: retirar somente cartographer do sandbox, com validação do preview/HMR e dos perfis com e sem `REPL_ID`. O SDK da raiz continua sendo uma pendência independente, presente no estágio intermediário de build; não na imagem final inspecionada. A situação desconhecida das licenças remanescentes e os demais bloqueios de publicação continuam válidos.
 
 ## Validação do incremento anterior (remoção no frontend)
 
