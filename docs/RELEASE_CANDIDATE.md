@@ -25,27 +25,40 @@ Go, race detector Linux com PostgreSQL, vet, lint, typecheck, build Linux, Compo
 - A inferência local depende de modelo, memória, contexto e latência. O caminho padrão de E2E usa IA simulada. Consulte as medições do [perfil local](LOCAL_AI_PROFILE.md).
 - A validação de contas reais OpenRouter e Gemini segue pendente. O escopo de piloto local-only independe dessas contas.
 - O ensaio de carga é limitado e local. Execute um piloto autorizado com HTTPS real e dados representativos antes de ampliar a exposição.
-- O `package.json` raiz declara MIT. O titular e o alcance da concessão ainda precisam de confirmação, assim como os direitos sobre a base e os avisos dos componentes distribuídos. Os plugins e o SDK Replit legados foram removidos. A procedência dos componentes copiados e dos assets e os avisos e fontes da imagem permanecem pendentes. [Revisão de licenciamento](LICENSING_REVIEW.md)
+- O campo MIT no manifest é histórico. A adoção de licença aberta foi adiada. O proprietário declarou a criação da marca e os avisos do frontend foram conferidos. A origem de eventuais trechos externos e do favicon SVG legado permanece inconclusiva. [Revisão de licenciamento](LICENSING_REVIEW.md)
 
 A revisão local de dependências em `a231956` retirou os plugins Replit do frontend. Instalação congelada, typecheck, lint, Docker Linux, smoke de desenvolvimento/demo e E2E do laboratório com persistência passaram. Essas alterações ainda não foram enviadas nem validadas na CI hospedada; o histórico verde anterior não certifica esse commit. [Escopo e bloqueios de licença](LICENSING_REVIEW.md)
 
 ## Checklist do beta fechado
 
-O escopo inicial é acesso controlado. A concessão MIT e a publicação pública foram adiadas. Os itens já registrados sobre o PR e os checks descrevem validações anteriores. [Procedência e condições por formato de entrega](PROVENANCE_REVIEW.md)
+O proprietário opera a instância privada e os convidados usam o navegador. O piloto não entrega o repositório ou imagens Docker e não envolve cobrança, SaaS ou multitenancy. [Procedência do piloto](PROVENANCE_REVIEW.md)
 
-- [x] Revisar arquivos e publicar a branch autorizada no PR draft #1.
-- [x] Confirmar **Quality** verde no SHA candidato e revisar resultados de segurança e dependências.
-- [ ] Ensaiar HTTPS, firewall, atualização e rollback no VPS autorizado.
-- [ ] Ensaiar restore com volume representativo, medir tempo e confirmar recuperação de credenciais.
-- [ ] Confirmar escopo da inferência local e registrar quais provedores externos foram exercitados.
-- [x] Retirar os três plugins Replit do frontend do produto sem mudar as versões mantidas no lockfile.
-- [x] Remover os consumidores legados dos plugins e SDK Replit e inventariar o workspace instalado.
-- [x] Inventariar o frontend, o binário e os pacotes Alpine da imagem candidata local e reunir os textos verificados. [Avisos de terceiros](../THIRD_PARTY_NOTICES.md)
-- [ ] Definir participantes, modalidade de acesso e artefatos que serão entregues.
-- [ ] Confirmar direitos de uso e entrega da base incorporada, das contribuições e dos assets. Conferir também componentes copiados e gerados quando fizerem parte do pacote.
-- [x] Disponibilizar os avisos do bundle atual pelo frontend. A página e o acesso pelo navegador foram validados na imagem local. [Validação](PROVENANCE_REVIEW.md#entrega-verificada-dos-avisos-do-frontend)
-- [ ] Se participantes receberem uma cópia da imagem, completar os avisos Alpine e disponibilizar as fontes correspondentes GPL/MPL vinculadas ao digest entregue.
-- [ ] Inventariar separadamente as imagens de terceiros se a distribuição também incluir cópias delas.
+### Atendidos no artefato e nos ensaios locais
+
+- [x] Remover dependências Replit legadas e preservar a arquitetura self-hosted.
+- [x] Disponibilizar os 35 avisos do JS/CSS e a referência Inter em `/third-party-licenses.html`. A imagem local corresponde ao HTML validado por HTTP no E2E anterior. [Validação](PROVENANCE_REVIEW.md#entrega-verificada-dos-avisos-do-frontend)
+- [x] Conferir os seis PNGs entregues contra os blobs de `e803655` e registrar a declaração do proprietário separadamente.
+- [x] Resolver os perfis Compose base, laboratório, piloto e overrides E2E de incidentes, observabilidade, recuperação e IA local. As portas publicadas usam loopback. PostgreSQL, Prometheus e Loki do laboratório ficam sem publicação de portas.
+- [x] Verificar o lote local anterior a esta revisão, de `959d2a6` a `05641d8`. Gitleaks não reportou segredos nesses 11 commits. O único alerta em todo o histórico local aponta para a chave determinística de cifragem da fixture da CI, conferida como valor de teste. A busca por nomes sensíveis nas alterações não encontrou .env, chaves, dumps ou bancos versionados no lote.
+
+### Pendências técnicas na instância alvo
+
+- [ ] Verificar HTTPS, firewall, upstream e restrição a convidados no host autorizado. A autenticação do app protege suas APIs. O template Nginx atual encaminha HTML, avisos, assets e demo sem uma barreira de convite própria. O acesso privado precisa abranger essas rotas na rede ou no proxy e ser testado com um convidado e com uma origem sem acesso.
+- [ ] Usar a imagem Go com frontend estático no piloto. Os servidores Vite avulsos do produto e do sandbox escutam em `0.0.0.0` e aceitam qualquer host na configuração atual. A verificação Compose não cobre essa execução avulsa.
+- [ ] No host autorizado, conferir o digest em uso, os avisos por HTTP, login, sessão e recuperação antes dos convites. Os ensaios anteriores em Compose e Nginx foram locais. O resultado da CI hospedada pertence ao SHA histórico, não ao lote local.
+- [ ] Confirmar o fluxo de backup e restauração e o escopo de IA local no ambiente do piloto. Os resultados de fixture não medem a infraestrutura alvo.
+
+### Confirmações humanas
+
+- [ ] O proprietário autoriza a instância, a modalidade de acesso e a primeira lista de convidados. Registrar o aceite para servir a marca declarada e o conteúdo do demo.
+- [ ] Confirmar que os dados de demonstração são sintéticos ou autorizados. Registrar condições de eventuais insumos externos conhecidos e manter a origem de `main.tsx`, do boundary e do SVG legado como pendência residual enquanto não surgir evidência específica.
+- [ ] Autorizar separadamente eventual push do lote local se a CI hospedada for usada para a candidata. O ensaio privado pode usar o checkout revisado no ambiente autorizado.
+
+## Questões para distribuição futura
+
+- [ ] Se houver entrega de cópias da imagem, completar avisos Alpine e fontes GPL/MPL vinculados ao digest e inventariar imagens de terceiros que forem entregues.
+- [ ] Se houver entrega do repositório, conferir a procedência e as permissões dos componentes copiados, gerados, sandbox e anexos que entrarem no pacote.
+
 ## Decisões adiadas para eventual publicação open source
 
 - [ ] Confirmar titulares, anos e autoridade para conceder MIT sobre o escopo escolhido. Preparar o LICENSE definitivo e os avisos aplicáveis quando houver autorização.

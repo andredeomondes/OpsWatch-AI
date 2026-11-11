@@ -8,6 +8,8 @@ Antes de criar o LICENSE, o responsável precisa confirmar o titular ou a entida
 
 O projeto adotou um beta fechado com distribuição controlada e adiou a concessão MIT e a publicação pública de imagens e releases. O rascunho MIT e as verificações anteriores ficam como histórico. A decisão sobre MIT não determina as permissões para usar ou entregar a base, os assets e os componentes de terceiros no beta. A matriz atual identifica o conteúdo do bundle, os materiais presentes só na entrega do workspace e os bloqueios por formato de acesso. [Auditoria de procedência](PROVENANCE_REVIEW.md)
 
+O proprietário declarou a criação dos logos e da identidade visual e informou que o desenvolvimento ocorreu sob sua direção, com uma parte inicial simples feita no Replit e assistência de ferramentas e IA. A origem de eventuais templates e trechos externos segue sem confirmação. O campo `license: MIT` no manifest é um registro histórico. A marca permanece separada de eventual licença do código. [Declarações e verificação dos assets](PROVENANCE_REVIEW.md#revisão-para-o-beta-fechado-em-11112026)
+
 ## Preparação MIT registrada antes da decisão do beta
 
 O [inventário de avisos](../THIRD_PARTY_NOTICES.md) distingue o conteúdo da imagem final, as referências externas e as ferramentas de desenvolvimento. O [apêndice de textos](THIRD_PARTY_LICENSE_TEXTS.txt) reúne avisos das versões npm e Go incorporadas, a referência shadcn e os textos Alpine já conferidos.
