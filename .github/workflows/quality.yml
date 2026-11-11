@@ -23,7 +23,7 @@ jobs:
           POSTGRES_USER: opswatch
           POSTGRES_PASSWORD: quality-fixture-only
         ports:
-          - 5432:5432
+          - "127.0.0.1:5432:5432"
         options: >-
           --health-cmd "pg_isready -U opswatch -d opswatch_test"
           --health-interval 5s
