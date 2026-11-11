@@ -29,7 +29,9 @@ Go, race detector Linux com PostgreSQL, vet, lint, typecheck, build Linux, Compo
 
 A revisão local de dependências em `a231956` retirou os plugins Replit do frontend. Instalação congelada, typecheck, lint, Docker Linux, smoke de desenvolvimento/demo e E2E do laboratório com persistência passaram. Essas alterações ainda não foram enviadas nem validadas na CI hospedada; o histórico verde anterior não certifica esse commit. [Escopo e bloqueios de licença](LICENSING_REVIEW.md)
 
-## Checklist de publicação
+## Checklist do beta fechado
+
+O escopo inicial é acesso controlado. A concessão MIT e a publicação pública foram adiadas. Os itens já registrados sobre o PR e os checks descrevem validações anteriores. [Procedência e condições por formato de entrega](PROVENANCE_REVIEW.md)
 
 - [x] Revisar arquivos e publicar a branch autorizada no PR draft #1.
 - [x] Confirmar **Quality** verde no SHA candidato e revisar resultados de segurança e dependências.
@@ -37,11 +39,14 @@ A revisão local de dependências em `a231956` retirou os plugins Replit do fron
 - [ ] Ensaiar restore com volume representativo, medir tempo e confirmar recuperação de credenciais.
 - [ ] Confirmar escopo da inferência local e registrar quais provedores externos foram exercitados.
 - [x] Retirar os três plugins Replit do frontend do produto sem mudar as versões mantidas no lockfile.
-- [ ] Confirmar titular, anos e direitos sobre base, contribuições e assets antes de substituir o rascunho MIT por LICENSE.
 - [x] Remover os consumidores legados dos plugins e SDK Replit e inventariar o workspace instalado.
 - [x] Inventariar o frontend, o binário e os pacotes Alpine da imagem candidata local e reunir os textos verificados. [Avisos de terceiros](../THIRD_PARTY_NOTICES.md)
-- [ ] Confirmar origem, revisão e permissão de uso dos componentes copiados e gerados, da base e dos assets. Registrar o escopo da marca.
-- [ ] Completar os avisos Alpine e preparar as fontes correspondentes GPL/MPL. Verificar a inclusão e a disponibilidade do conjunto de avisos e fontes para cada digest publicado.
+- [ ] Definir participantes, modalidade de acesso e artefatos que serão entregues.
+- [ ] Confirmar direitos de uso e entrega da base incorporada, das contribuições e dos assets. Conferir também componentes copiados e gerados quando fizerem parte do pacote.
+- [ ] Incluir os avisos aplicáveis ao conteúdo entregue, inclusive ao frontend servido aos participantes.
+- [ ] Se participantes receberem uma cópia da imagem, completar os avisos Alpine e disponibilizar as fontes correspondentes GPL/MPL vinculadas ao digest entregue.
 - [ ] Inventariar separadamente as imagens de terceiros se a distribuição também incluir cópias delas.
-- [ ] Registrar a concessão MIT do código próprio e incluir o LICENSE e os avisos aplicáveis nos artefatos.
-- [ ] Com autorização, criar a tag `v0.1.0-rc.1` no SHA aprovado e publicar como pré-release.
+## Decisões adiadas para eventual publicação open source
+
+- [ ] Confirmar titulares, anos e autoridade para conceder MIT sobre o escopo escolhido. Preparar o LICENSE definitivo e os avisos aplicáveis quando houver autorização.
+- [ ] Definir o escopo de publicação, incluindo repositório, marca, tag, imagem e release. Executar uma publicação apenas após decisão explícita.

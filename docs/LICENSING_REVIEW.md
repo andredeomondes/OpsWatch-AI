@@ -4,7 +4,11 @@ O `package.json` raiz declara MIT desde o commit inicial `133c0f1`. O pacote est
 
 Antes de criar o LICENSE, o responsável precisa confirmar o titular ou a entidade, os anos do aviso, o alcance da concessão sobre backend, frontend, documentação e marca e a autorização sobre a base gerada e contribuições recebidas. O texto MIT exige preservar o aviso de copyright e a permissão nas cópias abrangidas. [Texto MIT](https://opensource.org/license/mit)
 
-## Preparação final para a primeira distribuição
+## Decisão atual e escopo do beta
+
+O projeto adotou um beta fechado com distribuição controlada e adiou a concessão MIT e a publicação pública de imagens e releases. O rascunho MIT e as verificações anteriores ficam como histórico. A decisão sobre MIT não determina as permissões para usar ou entregar a base, os assets e os componentes de terceiros no beta. A matriz atual identifica o conteúdo do bundle, os materiais presentes só na entrega do workspace e os bloqueios por formato de acesso. [Auditoria de procedência](PROVENANCE_REVIEW.md)
+
+## Preparação MIT registrada antes da decisão do beta
 
 O [inventário de avisos](../THIRD_PARTY_NOTICES.md) distingue o conteúdo da imagem final, as referências externas e as ferramentas de desenvolvimento. O [apêndice de textos](THIRD_PARTY_LICENSE_TEXTS.txt) reúne avisos das versões npm e Go incorporadas, a referência shadcn e os textos Alpine já conferidos.
 
