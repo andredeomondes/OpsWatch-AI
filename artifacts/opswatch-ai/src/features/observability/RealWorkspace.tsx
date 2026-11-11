@@ -1,8 +1,10 @@
 import { ThemeToggle } from '../../app/theme';
 import { BrandIcon, Wordmark } from '../../components/shared/Logo';
 import { ThirdPartyLicensesFooter } from '../../components/ThirdPartyLicensesFooter';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { motion } from 'framer-motion';
+import { Ambient, useContentReveal } from '../../app/motion';
 import { Link, NavLink, Navigate, Route, Routes } from 'react-router-dom';
 import { Bell, Database, Inbox, KeyRound, LayoutDashboard, Menu, Server, Settings, ShieldAlert, Telescope, Users } from 'lucide-react';
 import { Button, LinkButton, PageHeader } from '../../components/shared/Primitives';
@@ -35,7 +37,10 @@ export default function RealWorkspace({ user, message, logoutError, leaving, onS
  const [mobile, setMobile] = useState(false);
  const admin = user.role === 'Administrator';
 
- return <div className="app-shell real-workspace">
+ const mainRef = useRef<HTMLElement>(null);
+ useContentReveal(mainRef);
+
+ return <><Ambient/><div className="app-shell real-workspace">
   <aside className={`sidebar ${mobile ? 'mobile-open' : ''}`}>
    <Link className="brand" to="/overview" aria-label="OpsWatch AI, visão geral" onClick={() => setMobile(false)}>
     <Wordmark />
@@ -45,7 +50,7 @@ export default function RealWorkspace({ user, message, logoutError, leaving, onS
    <nav className="nav-group" aria-label="Navegação principal">
     {[...navigation,...(admin?[{path:'/settings/retention',label:'Retenção',Icon:Settings},{path:'/settings/users',label:'Usuários',Icon:Users}]:[]),
      {path:'/settings/password',label:'Minha senha',Icon:KeyRound}].map(({path,label,Icon}) => <NavLink key={path} to={path} title={label} onClick={() => setMobile(false)}
-     className={({isActive}) => `nav-item ${isActive ? 'active' : ''}`}><Icon aria-hidden="true"/><span>{label}</span></NavLink>)}
+     className={({isActive}) => `nav-item ${isActive ? 'active' : ''}`}>{({isActive}) => <>{isActive && <motion.span layoutId="nav-pill" className="nav-pill" transition={{type:'spring',stiffness:420,damping:36}}/>}<Icon aria-hidden="true"/><span>{label}</span></>}</NavLink>)}
    </nav>
   </aside>
   <div className="main-column">
@@ -54,12 +59,13 @@ export default function RealWorkspace({ user, message, logoutError, leaving, onS
      <button className="icon-button mobile-menu" aria-label={mobile ? 'Fechar navegação' : 'Abrir navegação'} aria-expanded={mobile} onClick={() => setMobile(open => !open)}><Menu/></button>
      <span className="breadcrumb">OpsWatch · Instalação local</span>
     </div>
-    <div className="top-actions"><ThemeToggle />
+    <div className="top-actions">
      <span className="connection"><i className="dot"/><span>{user.name} · {roleLabel[user.role]}</span></span>
+     <ThemeToggle/>
      <Button onClick={onSignOut} disabled={leaving}>{leaving ? 'Saindo…' : 'Sair'}</Button>
     </div>
    </header>
-   <main className="content">
+   <main className="content" ref={mainRef}>
     {message && <p className="notice" role="status">{message}</p>}
     {logoutError && <p role="alert" className="notice">{logoutError}</p>}
     <Routes>
@@ -90,7 +96,7 @@ export default function RealWorkspace({ user, message, logoutError, leaving, onS
     <ThirdPartyLicensesFooter />
    </main>
   </div>
- </div>;
+ </div></>;
 }
 
 function Overview({ admin }: {admin: boolean}) {

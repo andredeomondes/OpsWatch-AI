@@ -21,4 +21,6 @@ Use `docker compose stop` para parar o ambiente preservando o volume. Rode `go t
 
 O frontend usa a base visual da cópia local OpsWatch-AI-ui. O botão de tema está na instalação, na área autenticada e no demo, e a preferência é salva no navegador. Neste incremento foram conferidos typecheck, build Vite em Linux, lint Biome e alternância de tema com recarregamento no demo.
 
-A demonstração recebeu o fundo animado da referência visual, com animação CSS desativada quando o navegador solicita movimento reduzido. O build Docker passou com typecheck e build do frontend. A integração da interface autenticada e das demais animações precede a atualização da main.
+O demo e a área autenticada usam o fundo e as transições da interface de referência, com GSAP e Framer Motion. O fundo e a entrada de conteúdo respeitam a preferência por movimento reduzido. A área autenticada mantém as rotas e permissões existentes, incluindo contas, senha e retenção. O build Linux e a imagem Docker foram verificados, e o backend serviu a página de licenças com os novos avisos.
+
+O E2E do primeiro incidente passou no laboratório isolado com PostgreSQL, Prometheus, Loki e Alertmanager. Validou o fluxo autenticado, as licenças e a persistência do relatório e dos checkpoints após reinício. A investigação usou o adaptador de IA simulado.

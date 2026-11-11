@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { ArrowUpRight, CirclePlay, Plus, RefreshCw, Settings2 } from 'lucide-react';
+import { ArrowUpRight, Check, CirclePlay, Plus, RefreshCw, Settings2 } from 'lucide-react';
 import { useAppState } from '../../app/AppState';
 import { activity, alerts, incidents as seedIncidents, investigations, logLines, serviceSeries, services, type Service } from '../../mocks/data';
 import { mockService } from '../../services/mock-service';
@@ -18,7 +18,7 @@ const todayLocal=()=>{const now=new Date();return `${now.getFullYear()}-${String
 export function OverviewPage() {
  const { incidents,notify,selectedServices,settings }=useAppState();const [environment,setEnvironment]=useState(settings.defaultEnvironment);const [range,setRange]=useState('Últimas 24 horas');
  const serviceQuery=useQuery({queryKey:['demo','services'],queryFn:()=>mockService.load(services)});
- if(serviceQuery.isLoading)return <><PageHeader title="Visão geral" subtitle="Carregando estado local de demonstração…"/><div className="panel panel-pad">{[1,2,3,4].map(n=><div key={n} style={{height:38,borderBottom:'1px solid #202020',background:'#151515',marginBottom:8}}/>)}</div></>;
+ if(serviceQuery.isLoading)return <><PageHeader title="Visão geral" subtitle="Carregando estado local de demonstração…"/><div className="panel panel-pad">{[1,2,3,4].map(n=><div key={n} className="skeleton" style={{height:38,marginBottom:8}}/>)}</div></>;
  if(serviceQuery.error)return <><PageHeader title="Visão geral" subtitle="Não foi possível carregar os dados locais."/><div className="notice">Falha ao ler o conjunto de demonstração. Tente novamente.</div><div style={{marginTop:12}}><Button onClick={()=>void serviceQuery.refetch()}>Tentar novamente</Button></div></>;
  const inventory=(serviceQuery.data??services).filter(service=>selectedServices.includes(service.name));
  const incidentRows=incidents.filter(x=>x.status!=='Resolvido'&&selectedServices.includes(x.service)&&(environment==='Todos os ambientes'||inventory.find(s=>s.name===x.service)?.environment===environment));
@@ -76,7 +76,7 @@ export function ActivityPage() {
 
 function ChartPanel({title,unit}:{title:string;unit:string}) {
  const data=serviceSeries.map((v,i)=>({time:`${String(14+Math.floor(i/4)).padStart(2,'0')}:${String((i%4)*15).padStart(2,'0')}`,value:Math.max(8, v+(title.includes('erro')? (i>25?20:0):i*8))}));
- return <div className="panel panel-pad"><div className="section-head"><h3 className="section-title">{title}</h3><span className="section-meta">últimas 12 h · {unit}</span></div><div className="chart"><ResponsiveContainer width="100%" height="100%"><AreaChart data={data}><CartesianGrid stroke="#242424" vertical={false}/><XAxis dataKey="time" tick={{fill:'#666',fontSize:9}} axisLine={{stroke:'#333'}} tickLine={false} interval={11}/><YAxis tick={{fill:'#666',fontSize:9}} axisLine={false} tickLine={false} width={30}/><Tooltip contentStyle={{background:'#141414',border:'1px solid #333',fontSize:11}}/><Area type="monotone" dataKey="value" stroke="#bdbdbd" strokeWidth={1.5} fill="transparent" dot={false}/></AreaChart></ResponsiveContainer></div></div>;
+ return <div className="panel panel-pad"><div className="section-head"><h3 className="section-title">{title}</h3><span className="section-meta">últimas 12 h · {unit}</span></div><div className="chart"><ResponsiveContainer width="100%" height="100%"><AreaChart data={data}><CartesianGrid stroke="var(--line-soft)" vertical={false}/><XAxis dataKey="time" tick={{fill:'var(--muted)',fontSize:9}} axisLine={{stroke:'var(--line)'}} tickLine={false} interval={11}/><YAxis tick={{fill:'var(--muted)',fontSize:9}} axisLine={false} tickLine={false} width={30}/><Tooltip contentStyle={{background:'var(--glass-solid)',border:'1px solid var(--line)',fontSize:11}}/><Area type="monotone" dataKey="value" stroke="var(--accent)" strokeWidth={1.5} fill="transparent" dot={false}/></AreaChart></ResponsiveContainer></div></div>;
 }
 function MissingResource({ title, to }: { title: string; to: string }) {
  return <><PageHeader title={title} subtitle="Não há um registro com este identificador."/><LinkButton to={to}>Voltar à lista</LinkButton></>;
@@ -154,8 +154,8 @@ function InvestigationContent({ investigation }: { investigation: (typeof invest
    <p className="secondary">{investigation.sources.join(' · ')}</p>
    <div className="field-label">Estado da execução</div>
    <StateText value={progress}/>
-   <div className="field-label" style={{ marginTop: 12 }}>Progresso simulado</div>
-   {stepLabels.map((label, index) => <div className="list-row" key={label}><i className={`dot ${index < completedSteps ? '' : 'dim'}`}/><div className="timeline-body"><div className="timeline-desc">{label}</div></div></div>)}
+   <div className="field-label" style={{ marginTop: 16 }}>Progresso simulado</div>
+   <ol className="steps" aria-label="Etapas da investigação">{stepLabels.map((label, index) => { const done = index < completedSteps; const current = index === completedSteps && progress === 'Em execução'; return <li key={label} className={`step ${done ? 'done' : ''} ${current ? 'current' : ''}`} style={{ ['--d' as string]: `${index * 0.18}s` }} aria-current={current ? 'step' : undefined}><span className="step-node">{done && <Check aria-hidden="true"/>}</span><span className="step-label">{label}</span></li>; })}</ol>
   </aside>
   <section>
    <div className="section-head"><h2 className="section-title">Síntese da investigação</h2><span className="section-meta">Resultado demonstrativo</span></div>

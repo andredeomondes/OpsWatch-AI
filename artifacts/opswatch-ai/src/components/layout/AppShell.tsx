@@ -1,8 +1,10 @@
-import { ThemeToggle } from '../../app/theme';
-import { BrandIcon, Wordmark } from '../shared/Logo';
 import { ThirdPartyLicensesFooter } from '../ThirdPartyLicensesFooter';
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
+import { BrandIcon, Wordmark } from '../shared/Logo';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Ambient, useContentReveal } from '../../app/motion';
+import { ThemeToggle } from '../../app/theme';
 import { Activity, Bell, ChevronLeft, ChevronRight, Database, Search, Settings, Server, ShieldAlert, Telescope, Menu, X, LayoutDashboard } from 'lucide-react';
 import { useAppState } from '../../app/AppState';
 import { alerts, investigations, services } from '../../mocks/data';
@@ -17,9 +19,12 @@ export default function AppShell({ children }: { children: ReactNode }) {
  const [mobile,setMobile]=useState(false);
  const location=useLocation();
  const navigate=useNavigate();
+ const mainRef=useRef<HTMLElement>(null);
+ useContentReveal(mainRef);
  const { notice, notify, settings, users, incidents, sources } = useAppState();
  const currentUser=users.find(user=>user.enabled)?.name??'Marina Costa';
- const crumbs = location.pathname.split('/').filter(Boolean).map((x)=>x.replaceAll('-',' '));
+ const crumbLabels:Record<string,string>={overview:'Visão geral',services:'Serviços',incidents:'Incidentes',investigations:'Investigações',activity:'Atividade','data-sources':'Fontes de dados',alerts:'Alertas',settings:'Configurações',new:'Novo',general:'Geral',setup:'Configuração inicial'};
+ const crumbs = location.pathname.split('/').filter(Boolean).map((x)=>crumbLabels[x]??services.find(item=>item.id===x)?.name??x.replaceAll('-',' '));
  const searchWorkspace = (query:string) => {
   const normalized=query.trim().toLowerCase();
   if(!normalized)return;
@@ -35,29 +40,27 @@ export default function AppShell({ children }: { children: ReactNode }) {
   else if(alert)navigate(`/alerts/${alert.id}`);
   else notify(`Nenhum resultado local encontrado para “${query}”.`);
  };
- return <>
-  <div className="ambient" aria-hidden="true"><i className="orb orb-a"/><i className="orb orb-b"/><i className="orb orb-c"/></div>
-  <div className="app-shell">
+ return <><Ambient/><div className="app-shell">
   <aside className={`sidebar ${collapsed?'collapsed':''} ${mobile?'mobile-open':''}`}>
    <Link to="/overview" className="brand" aria-label="OpsWatch AI, visão geral">
-    <Wordmark />
-    <BrandIcon />
+    <Wordmark/>
+    <BrandIcon/>
    </Link>
     <div className="instance-name">Instância · {settings.instanceName}</div>
-   <nav aria-label="Navegação principal">{sections.map(section=><div className="nav-group" key={section.label}><div className="nav-label">{section.label}</div>{section.links.map(([to,label,Icon])=><NavLink key={to} to={to} className={({isActive})=>`nav-item ${isActive || (to==='/settings/general' && location.pathname.startsWith('/settings'))?'active':''}`} onClick={()=>setMobile(false)} title={collapsed?label:undefined}><Icon aria-hidden="true"/><span>{label}</span></NavLink>)}</div>)}</nav>
+   <nav aria-label="Navegação principal">{sections.map(section=><div className="nav-group" key={section.label}><div className="nav-label">{section.label}</div>{section.links.map(([to,label,Icon])=>{const active=location.pathname.startsWith(to==='/settings/general'?'/settings':to);return <NavLink key={to} to={to} className={`nav-item ${active?'active':''}`} onClick={()=>setMobile(false)} title={collapsed?label:undefined}>{active&&<motion.span layoutId="nav-pill" className="nav-pill" transition={{type:'spring',stiffness:420,damping:36}}/>}<Icon aria-hidden="true"/><span>{label}</span></NavLink>;})}</div>)}</nav>
     <div className="side-footer"><div className="user-line"><span className="avatar">{currentUser.split(' ').map(part=>part[0]).join('').slice(0,2)}</span><span className="footer-copy">{currentUser} · local</span></div><div className="system-row"><i className="dot"/><span className="footer-copy">MODO DEMONSTRAÇÃO · v0.1.0</span></div></div>
   </aside>
   <div className="main-column">
    <header className="topbar">
     <div className="top-left"><button className="icon-button mobile-menu" aria-label="Abrir navegação" onClick={()=>setMobile(!mobile)}><Menu/></button><button className="icon-button" aria-label={collapsed?'Expandir menu':'Recolher menu'} onClick={()=>setCollapsed(!collapsed)}>{collapsed?<ChevronRight/>:<ChevronLeft/>}</button><div className="breadcrumb">{crumbs.length?`OpsWatch  /  ${crumbs.join('  /  ')}`:'OpsWatch'}</div></div>
-     <div className="top-actions"><ThemeToggle /><label className="search-wrap"><Search/><input className="header-search" placeholder="Buscar..." aria-label="Busca global" onKeyDown={event=>{if(event.key==='Enter')searchWorkspace(event.currentTarget.value);}}/></label><div className="connection"><i className="dot"/><span>Local · simulado</span></div><button className="icon-button" aria-label="Notificações" onClick={()=>notify('Você está em dia. Nenhuma notificação pendente.')}><Bell/></button><button className="icon-button" aria-label="Menu do usuário" onClick={()=>notify(`Usuário local: ${currentUser} · sessão simulada`)}><span className="avatar">{currentUser.split(' ').map(part=>part[0]).join('').slice(0,2)}</span></button></div>
+     <div className="top-actions"><label className="search-wrap"><Search/><input className="header-search" placeholder="Buscar..." aria-label="Busca global" onKeyDown={event=>{if(event.key==='Enter')searchWorkspace(event.currentTarget.value);}}/></label><div className="connection"><i className="dot"/><span>Local · simulado</span></div><ThemeToggle/><button className="icon-button" aria-label="Notificações" onClick={()=>notify('Você está em dia. Nenhuma notificação pendente.')}><Bell/></button><button className="icon-button" aria-label="Menu do usuário" onClick={()=>notify(`Usuário local: ${currentUser} · sessão simulada`)}><span className="avatar">{currentUser.split(' ').map(part=>part[0]).join('').slice(0,2)}</span></button></div>
    </header>
-   <main className="content">
+   <main className="content" ref={mainRef}>
     <div className="notice mode-notice">Modo demonstração · dados fictícios. <a href={import.meta.env.BASE_URL}>Abrir instalação real</a></div>
     {children}
     <ThirdPartyLicensesFooter />
    </main>
   </div>
-  {notice&&<div role="status" className="toast">{notice}<button className="icon-button" aria-label="Dispensar notificação" onClick={()=>notify('')}><X/></button></div>}
+  <AnimatePresence>{notice&&<motion.div key="toast" role="status" className="toast" initial={{opacity:0,y:18,scale:.96}} animate={{opacity:1,y:0,scale:1}} exit={{opacity:0,y:10,scale:.97}} transition={{type:'spring',stiffness:380,damping:30}}>{notice}<button className="icon-button" aria-label="Dispensar notificação" onClick={()=>notify('')}><X/></button></motion.div>}</AnimatePresence>
  </div></>;
 }

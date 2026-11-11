@@ -25,6 +25,10 @@ O inventário JavaScript usa os módulos npm com bytes renderizados nos chunks d
 | `decimal.js-light` | `2.5.1` | MIT | JavaScript |
 | `eventemitter3` | `4.0.7` | MIT | JavaScript |
 | `fast-equals` | `5.4.4` | MIT | JavaScript |
+| `framer-motion` | `12.43.0` | MIT | JavaScript |
+| `gsap` | `3.12.5` | [Standard No Charge](https://gsap.com/standard-license/) | JavaScript |
+| `motion-dom` | `12.43.0` | MIT | JavaScript |
+| `motion-utils` | `12.39.0` | MIT | JavaScript |
 | `internmap` | `2.0.3` | ISC | JavaScript |
 | `lodash` | `4.18.1` | MIT | JavaScript |
 | `lucide-react` | `0.545.0` | ISC | JavaScript |
