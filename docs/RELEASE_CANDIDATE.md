@@ -22,12 +22,29 @@ Go, race detector Linux com PostgreSQL, vet, lint, typecheck, build Linux, Compo
 
 ## Limitações e aceite
 
-- A inferência local depende de modelo, memória, contexto e latência. O caminho padrão de E2E usa IA simulada. Consulte as medições do [perfil local](LOCAL_AI_PROFILE.md).
+- A inferência local depende de modelo, memória, contexto e latência. O caminho padrão de E2E usa IA simulada. O ensaio histórico de Qwen2.5:0.5b em CPU excedeu o timeout com geração longa. Consulte as medições do [perfil local](LOCAL_AI_PROFILE.md).
 - A validação de contas reais OpenRouter e Gemini segue pendente. O escopo de piloto local-only independe dessas contas.
 - O ensaio de carga é limitado e local. Execute um piloto autorizado com HTTPS real e dados representativos antes de ampliar a exposição.
 - O campo MIT no manifest é histórico. A adoção de licença aberta foi adiada. O proprietário declarou a criação da marca e os avisos do frontend foram conferidos. A origem de eventuais trechos externos e do favicon SVG legado permanece inconclusiva. [Revisão de licenciamento](LICENSING_REVIEW.md)
 
-A revisão local de dependências em `a231956` retirou os plugins Replit do frontend. Instalação congelada, typecheck, lint, Docker Linux, smoke de desenvolvimento/demo e E2E do laboratório com persistência passaram. Essas alterações ainda não foram enviadas nem validadas na CI hospedada; o histórico verde anterior não certifica esse commit. [Escopo e bloqueios de licença](LICENSING_REVIEW.md)
+## Consolidação para o beta
+
+O [PR #1](https://github.com/andredeomondes/OpsWatch-AI/pull/1) recebeu por avanço normal os commits atômicos desde `991c55c`. O [README](../README.md) registra o início local em Bash e PowerShell e mostra capturas reais do laboratório com dados sintéticos. A investigação das capturas usa IA simulada.
+
+- Go e vet passaram no host e em Linux com PostgreSQL isolado. Typecheck, lint, sintaxe dos E2E, rotas OpenAPI e build Docker Linux passaram. A imagem manteve o HTML dos 35 avisos do frontend.
+- Passaram os E2E do primeiro incidente, de contas e do Investigator com IA simulada, incluindo persistência após reinício. Na fixture de IA, o restore recuperou 1.002 incidentes e investigações, 1.015 checkpoints, 100 jobs pendentes e um relatório. A credencial cifrada restaurada passou na suíte Go. O ensaio foi refeito com a fixture correta e entrada LF depois de uma tentativa local usar a fixture do laboratório e outra encontrar quebras CRLF.
+- A allowlist ativada recusou rotas privadas com 403, manteve ACME em HTTP e permitiu login, sessão HTTPS, demo, assets e avisos após incluir o IP de teste. Um listener IPv6 isolado também recusou um cliente fora da lista com cabeçalho encaminhado informando um IPv4 permitido. O perfil não usa esses cabeçalhos como identidade. O proxy sobrescreve o encaminhamento ao Go, que mantém sua configuração explícita de peers confiáveis.
+- A primeira execução hospedada apontou GO-2026-6859 em Go 1.26.10. O commit `67b71f2` alinhou o módulo, o Dockerfile e o teste de restore a Go 1.26.11. O build corrigido manteve os hashes do frontend. Os arquivos LICENSE e PATENTS do Go coincidiram com os textos já coletados. Go, vet, govulncheck e o E2E privado foram repetidos com a versão corrigida. [Primeira execução](https://github.com/andredeomondes/OpsWatch-AI/actions/runs/42991387837)
+- O Compose padrão permanece igual. O Compose base e os sete overrides resolveram com portas publicadas em loopback. O PostgreSQL de teste do job `backend` também passou a usar loopback. A varredura Gitleaks do lote enviado não encontrou segredos.
+
+A execução hospedada [Quality 42992288625](https://github.com/andredeomondes/OpsWatch-AI/actions/runs/42992288625) passou no SHA `67b71f26c5786211b839a84ef92f0fad97d15314`.
+
+| Job | Resultado | Cobertura |
+| --- | --- | --- |
+| backend | Aprovado em 2m34s | Workflow, formatação, vet, PostgreSQL, migrations, race detector e govulncheck |
+| frontend | Aprovado em 5m16s | Instalação congelada, typecheck, lint, auditoria, build Linux, navegador, restauração, laboratório e scanner da imagem |
+
+O SHA acima identifica a candidata técnica. O commit documental que registra a execução conserva a mesma árvore de código e workflow. Os checks do topo da branch ficam no [PR #1](https://github.com/andredeomondes/OpsWatch-AI/pull/1/checks).
 
 ## Checklist do beta fechado
 
@@ -39,20 +56,20 @@ O proprietário opera a instância privada e os convidados usam o navegador. O p
 - [x] Disponibilizar os 35 avisos do JS/CSS e a referência Inter em `/third-party-licenses.html`. A imagem local corresponde ao HTML validado por HTTP no E2E anterior. [Validação](PROVENANCE_REVIEW.md#entrega-verificada-dos-avisos-do-frontend)
 - [x] Conferir os seis PNGs entregues contra os blobs de `e803655` e registrar a declaração do proprietário separadamente.
 - [x] Resolver os perfis Compose base, laboratório, piloto e overrides E2E de incidentes, observabilidade, recuperação e IA local. As portas publicadas usam loopback. PostgreSQL, Prometheus e Loki do laboratório ficam sem publicação de portas.
-- [x] Verificar o lote local anterior a esta revisão, de `959d2a6` a `05641d8`. Gitleaks não reportou segredos nesses 11 commits. O único alerta em todo o histórico local aponta para a chave determinística de cifragem da fixture da CI, conferida como valor de teste. A busca por nomes sensíveis nas alterações não encontrou .env, chaves, dumps ou bancos versionados no lote.
+- [x] Verificar o lote de preparação, de `959d2a6` a `67b71f2`. Gitleaks não reportou segredos nos commits enviados. O único alerta em todo o histórico local aponta para a chave determinística de cifragem da fixture da CI, conferida como valor de teste. A busca por nomes sensíveis nas alterações não encontrou .env, chaves, dumps ou bancos versionados no lote.
 
 ### Pendências técnicas na instância alvo
 
 - [ ] Ativar a allowlist HTTPS do perfil opcional e verificar HTTPS público, firewall, upstream e restrição a convidados no host autorizado. A proteção de todas as rotas, ACME, login, sessão e avisos passaram com certificado local. Verificar a configuração do VPS com um convidado e uma origem fora da lista. [Configuração do acesso privado](PILOT_VPS.md#acesso-privado-no-nginx)
 - [ ] Usar a imagem Go com frontend estático no piloto. Os servidores Vite avulsos do produto e do sandbox escutam em `0.0.0.0` e aceitam qualquer host na configuração atual. A verificação Compose não cobre essa execução avulsa.
-- [ ] No host autorizado, conferir o digest em uso, os avisos por HTTP, login, sessão e recuperação antes dos convites. Os ensaios anteriores em Compose e Nginx foram locais. O resultado da CI hospedada pertence ao SHA histórico, não ao lote local.
+- [ ] No host autorizado, conferir o digest em uso, os avisos por HTTP, login, sessão e recuperação antes dos convites. Os ensaios de Compose e Nginx são locais. O resultado hospedado acima identifica o SHA avaliado.
 - [ ] Confirmar o fluxo de backup e restauração e o escopo de IA local no ambiente do piloto. Os resultados de fixture não medem a infraestrutura alvo.
 
 ### Confirmações humanas
 
 - [ ] O proprietário autoriza a instância, a modalidade de acesso e a primeira lista de convidados. Registrar o aceite para servir a marca declarada e o conteúdo do demo.
 - [ ] Confirmar que os dados de demonstração são sintéticos ou autorizados. Registrar condições de eventuais insumos externos conhecidos e manter a origem de `main.tsx`, do boundary e do SVG legado como pendência residual enquanto não surgir evidência específica.
-- [ ] Autorizar separadamente eventual push do lote local se a CI hospedada for usada para a candidata. O ensaio privado pode usar o checkout revisado no ambiente autorizado.
+- [x] Autorizar e enviar o lote atômico à branch de desenvolvimento para validar no PR #1 em draft.
 
 ## Questões para distribuição futura
 
