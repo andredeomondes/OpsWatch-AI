@@ -10,7 +10,7 @@ COPY artifacts/opswatch-ai ./artifacts/opswatch-ai
 RUN pnpm --filter @workspace/opswatch-ai run typecheck && \
     PORT=5173 BASE_PATH=/ pnpm --filter @workspace/opswatch-ai run build
 
-FROM golang:1.26.10-alpine AS build
+FROM golang:1.26.11-alpine AS build
 WORKDIR /src
 COPY backend/go.mod backend/go.sum ./
 RUN go mod download

@@ -103,7 +103,7 @@ jobs:
           test -n "$restored_db"
           export OPSWATCH_TEST_RESTORED_DATABASE_URL="postgres://opswatch:quality-fixture-only@postgres:5432/$restored_db?sslmode=disable"
           docker run --rm --network opswatch-ai-check_default --mount "type=bind,source=$PWD/backend,target=/src,readonly" \
-            --env OPSWATCH_TEST_RESTORED_DATABASE_URL --env OPSWATCH_AI_KEY -w /src golang:1.26.10-alpine \
+            --env OPSWATCH_TEST_RESTORED_DATABASE_URL --env OPSWATCH_AI_KEY -w /src golang:1.26.11-alpine \
             go test -count=1 -run '^TestRestoredProviderCredential$' ./internal/ai
       - name: First incident laboratory
         env:
