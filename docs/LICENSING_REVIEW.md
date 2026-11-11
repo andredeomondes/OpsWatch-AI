@@ -153,6 +153,24 @@ O incremento retirou o import condicional e sua configuração Vite, a dependên
 
 O próximo bloqueio de dependência é `@replit/connectors-sdk@0.4.3`, declarado na raiz e sem licença identificada. A confirmação de titularidade e os avisos de terceiros continuam pendentes para publicação.
 
+## Remoção do SDK Replit da raiz
+
+No commit-base `e908149`, as únicas referências fora da documentação estavam na dependência direta do `package.json` raiz e nas entradas de importer, resolução e snapshot do `pnpm-lock.yaml`. O snapshot do SDK era vazio. A busca por nome de pacote, export `ReplitConnectors` e alias `@openint` em fontes, scripts, testes e configurações versionados não encontrou consumidores. O README descreve um cliente de identidade, conexões e proxy OpenInt para Repls. O SDK era instalado por causa do manifest raiz, inclusive no estágio intermediário anterior, sem uso identificado no desenvolvimento, build, testes ou runtime do produto.
+
+A consulta ao [registro oficial npm](https://www.npmjs.com/package/@replit/connectors-sdk/v/0.4.3) com `npm view` retornou nome e versão, sem campos de licença, repositório ou dependências. A distribuição instalada não continha LICENSE, COPYING ou NOTICE. A licença permanece desconhecida para essa versão histórica.
+
+| Área | Resultado |
+| --- | --- |
+| Dependências removidas | SDK 0.4.3 da raiz e suas entradas exclusivas no lockfile. Os três plugins Replit já haviam saído em incrementos anteriores. Nenhuma versão mantida mudou |
+| Licenças identificadas | `pnpm -r licenses list --json` em instalação limpa identificou MIT, ISC, BSD, Apache-2.0, Python-2.0, CC-BY-4.0, MPL-2.0, 0BSD, Unlicense e expressões compostas. O inventário Go anterior continua aplicável |
+| Licenças desconhecidas | O inventário npm limpo não apresentou categoria Unknown. Isso registra metadados de pacotes instalados. A revisão da origem dos componentes copiados e das camadas da imagem continua pendente |
+| Código próprio | Confirmar titular, anos e direitos de distribuição sobre contribuições e a base gerada antes de adotar a licença MIT definitiva |
+| Assets e componentes de terceiros | Confirmar os direitos dos assets e dos componentes copiados e preparar os avisos exigidos no artefato efetivamente distribuído |
+
+A instalação congelada dos nove projetos passou em Docker Linux com pnpm 10.34.9. O grafo instalado recursivo e a busca em `node_modules` nesse ambiente limpo confirmaram a ausência do SDK. A consulta inicial no host mostrou links residuais de uma instalação anterior como `unsavedDependencies`. A verificação foi repetida em ambiente limpo para separar esses resíduos do grafo resolvido. Passaram o lint Biome da CI, typecheck e builds do sandbox e frontend e build Docker de produção. A imagem final manteve as mesmas camadas RootFS da anterior, e a busca em `/app`, `/usr/local` e no frontend estático não encontrou o SDK.
+
+O E2E `tests/e2e/first-incident.cjs` passou com a imagem recém-construída em um projeto Compose isolado. Validou telemetria, alerta e incidente reais, investigação com adaptador de IA simulado, resolução e persistência após reinício de PostgreSQL e aplicação. Na primeira tentativa, o bootstrap recusou o token sintético por ter menos de 32 caracteres. A repetição usou um token de teste válido. Os containers do laboratório foram parados após a execução.
+
 ## Validação do incremento anterior (remoção no frontend)
 
 Commit técnico local: `a231956` (`build(frontend): remove legacy Replit development plugins`).
@@ -173,4 +191,4 @@ Commit técnico local: `a231956` (`build(frontend): remove legacy Replit develop
 - Confirmar a procedência e os direitos de uso dos assets da marca e dos componentes copiados para o código. O HTML solicita uma fonte do Google Fonts; essa referência também deve entrar na revisão do pacote final.
 - Inventariar as licenças e avisos das imagens Docker por digest antes de redistribuir imagens completas. O levantamento pnpm/Go desta etapa não cobre as camadas de sistema.
 
-A publicação sob MIT continua condicionada à confirmação do titular e dos direitos de origem e à preparação dos avisos do artefato. Os três plugins foram removidos do grafo do workspace. O SDK legado da raiz continua pendente. As imagens e os demais pacotes do workspace não receberam certificação global nesta revisão.
+A publicação sob MIT continua condicionada à confirmação do titular e dos direitos de origem e à preparação dos avisos do artefato. Os três plugins e o SDK legado foram removidos do grafo do workspace. As imagens e os demais pacotes do workspace não receberam certificação global nesta revisão.
