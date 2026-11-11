@@ -140,6 +140,19 @@ Dockerfile e script Playwright temporários ficaram em `tmp/`, ignorado pelo Git
 
 Próximo incremento mínimo: retirar somente cartographer do sandbox, com validação do preview/HMR e dos perfis com e sem `REPL_ID`. O SDK da raiz continua sendo uma pendência independente, presente no estágio intermediário de build; não na imagem final inspecionada. A situação desconhecida das licenças remanescentes e os demais bloqueios de publicação continuam válidos.
 
+## Remoção do cartographer no sandbox
+
+O `@replit/vite-plugin-cartographer@0.5.21` instrumentava componentes para a inspeção visual no canvas Replit. Seu import dinâmico era habilitado fora de produção com `REPL_ID` definido. A galeria, a descoberta de componentes e o preview local usam `mockupPreviewPlugin`, e o HMR usa Vite e React. A inspeção visual específica do Replit foi retirada. A integração com o editor hospedado não foi exercitada.
+
+O incremento retirou o import condicional e sua configuração Vite, a dependência do manifest do sandbox e os registros correspondentes no catálogo e lockfile. O pnpm também retirou `modern-screenshot@4.7.0`, cujo único consumidor era o plugin. O diff do lockfile contém apenas exclusões. O SDK da raiz e o frontend principal foram conferidos contra o commit anterior e permanecem intactos.
+
+- A instalação com `--frozen-lockfile`, o typecheck e o build do sandbox passaram em Docker Linux com pnpm 10.34.9.
+- O Playwright validou a galeria, o preview de uma fixture descoberta depois da inicialização, o HMR com estado React preservado e a recuperação após erro de sintaxe. Os testes passaram com e sem `REPL_ID`. A primeira tentativa expirou esperando o evento `load`. A repetição verificou diretamente a renderização e a interação após a navegação.
+- A busca nos manifests e no lockfile e o inventário recursivo `pnpm list -r --depth Infinity --json` no ambiente de teste confirmaram a ausência do plugin.
+- O build do frontend principal passou via `backend/Dockerfile`. A imagem final contém o executável e o frontend estático, mantém as mesmas camadas RootFS da imagem anterior e passou na busca por diretórios e marcadores legados.
+
+O próximo bloqueio de dependência é `@replit/connectors-sdk@0.4.3`, declarado na raiz e sem licença identificada. A confirmação de titularidade e os avisos de terceiros continuam pendentes para publicação.
+
 ## Validação do incremento anterior (remoção no frontend)
 
 Commit técnico local: `a231956` (`build(frontend): remove legacy Replit development plugins`).
@@ -160,4 +173,4 @@ Commit técnico local: `a231956` (`build(frontend): remove legacy Replit develop
 - Confirmar a procedência e os direitos de uso dos assets da marca e dos componentes copiados para o código. O HTML solicita uma fonte do Google Fonts; essa referência também deve entrar na revisão do pacote final.
 - Inventariar as licenças e avisos das imagens Docker por digest antes de redistribuir imagens completas. O levantamento pnpm/Go desta etapa não cobre as camadas de sistema.
 
-A publicação sob MIT continua condicionada à confirmação do titular e dos direitos de origem e à preparação dos avisos do artefato. O bloqueio dos três plugins foi eliminado do grafo do frontend do produto, mas não do repositório completo. As imagens e os demais pacotes do workspace não receberam certificação global nesta revisão.
+A publicação sob MIT continua condicionada à confirmação do titular e dos direitos de origem e à preparação dos avisos do artefato. Os três plugins foram removidos do grafo do workspace. O SDK legado da raiz continua pendente. As imagens e os demais pacotes do workspace não receberam certificação global nesta revisão.
