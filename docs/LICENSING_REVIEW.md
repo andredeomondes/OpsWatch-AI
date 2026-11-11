@@ -83,6 +83,10 @@ Na auditoria anterior, o sandbox independente ainda usava cartographer e runtime
 
 A tentativa de inventário de todo o workspace falhou por índice ausente no store pnpm (`@types/cookie-parser`). Portanto, o inventário de 228 pacotes cobre o frontend selecionado, não certifica todos os pacotes legados do monorepo. Nenhuma ausência de licença foi convertida em aprovação.
 
+## Configuração legada do Replit
+
+Os manifests de preview, a configuração raiz, o guia de scaffold e o hook de pós-merge do Replit foram retirados do checkout. O histórico Git mantém esses arquivos como evidência para a auditoria abaixo.
+
 ## Auditoria dos consumidores legados do sandbox — 10/11/2026
 
 Escopo documental sobre `4ceb8c9`, na branch `dev/opswatch-foundation`. Nenhum consumidor, dependência, configuração ou arquivo gerado foi removido ou alterado neste incremento.
