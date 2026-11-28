@@ -2,53 +2,60 @@
 
 Workspace auto-hospedado para acompanhar serviços, receber alertas, gerenciar incidentes e investigar falhas com evidências. O backend Go serve a interface React e usa PostgreSQL para persistir a instalação, as sessões, os incidentes e as investigações.
 
-O projeto está em preparação para um beta fechado. Os avisos de terceiros podem ser consultados pelo rodapé da aplicação. [Escopo e checklist do beta](docs/RELEASE_CANDIDATE.md#checklist-do-beta-fechado)
+O projeto está em prévia. Você pode explorar a demonstração com dados fictícios, configurar uma instalação própria ou acompanhar um incidente do início ao relatório no laboratório.
 
-[Instalação local](#inicie-em-desenvolvimento) · [Tour visual](#tour-visual) · [Primeiro incidente](#reproduza-o-primeiro-incidente) · [Validação](#estrutura-e-validação)
+[Como rodar](#como-rodar) · [Tour visual](#tour-visual) · [Primeiro incidente](#reproduza-o-primeiro-incidente) · [Validação](#estrutura-e-validação)
 
 ![Visão geral do OpsWatch AI no modo demonstração](docs/screenshots/demo-overview.png)
 
-## A aplicação
+## Como rodar
 
-Escolha o modo conforme o que quer fazer:
+Instale o Git e o Docker com Compose v2. No Windows, abra o Docker Desktop no modo de containers Linux. O Docker compila e inicia a aplicação e o PostgreSQL. Para abrir a demonstração, basta subir os containers, sem criar conta ou configurar um provedor de IA.
 
-| Modo | Quando usar |
-| --- | --- |
-| **Demonstração** | Abra `/demo/` para conhecer a interface com dados fictícios, sem conectar fontes nem criar uma conta. |
-| **Instalação local** | Abra a raiz da aplicação para criar o administrador, cadastrar serviços e conectar suas fontes. |
-| **Laboratório** | Execute uma API de checkout isolada para gerar telemetria, disparar um alerta e acompanhar a investigação. |
-
-## Inicie em desenvolvimento
-
-Você precisa de acesso ao repositório, Git e Docker com Compose v2. No Windows, use Docker Desktop em modo Linux. No Linux, use Docker Engine com o plugin Compose. Os comandos abaixo rodam na raiz do checkout.
+### 1. Clone o projeto
 
 ```bash
-git clone --branch dev/opswatch-foundation https://github.com/andredeomondes/OpsWatch-AI.git
+git clone https://github.com/andredeomondes/OpsWatch-AI.git
 cd OpsWatch-AI
 docker compose version
 ```
 
-Em Bash, gere os segredos da instalação local e suba os serviços:
+### 2. Gere a configuração local e suba os containers
+
+No Linux ou macOS, use Bash com OpenSSL disponível.
 
 ```bash
-export OPSWATCH_DB_PASSWORD="$(openssl rand -hex 32)"
-export OPSWATCH_BOOTSTRAP_TOKEN="$(openssl rand -hex 32)"
+if [ ! -f .env ]; then
+  (umask 077
+    db_password=$(openssl rand -hex 32) &&
+    bootstrap_token=$(openssl rand -hex 32) &&
+    printf 'OPSWATCH_DB_PASSWORD=%s\nOPSWATCH_BOOTSTRAP_TOKEN=%s\n' "$db_password" "$bootstrap_token" > .env)
+fi
 docker compose up -d --build --wait
 ```
 
-No PowerShell 7:
+No Windows, use PowerShell.
 
 ```powershell
-$env:OPSWATCH_DB_PASSWORD = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
-$env:OPSWATCH_BOOTSTRAP_TOKEN = [Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+if (-not (Test-Path .env)) {
+    $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+    $bytes = New-Object byte[] 32
+    @('OPSWATCH_DB_PASSWORD', 'OPSWATCH_BOOTSTRAP_TOKEN') | ForEach-Object {
+        $rng.GetBytes($bytes)
+        "$_=$([System.BitConverter]::ToString($bytes).Replace('-', '').ToLowerInvariant())"
+    } | Set-Content -Encoding ascii .env
+    $rng.Dispose()
+}
 docker compose up -d --build --wait
 ```
 
-1. Abra [http://127.0.0.1:8080](http://127.0.0.1:8080), avance na configuração e crie o administrador com o valor de `OPSWATCH_BOOTSTRAP_TOKEN`.
-2. Confira o estado em [readiness](http://127.0.0.1:8080/api/readyz). O endereço [`/demo/`](http://127.0.0.1:8080/demo/) abre a demonstração independente com dados fictícios.
-3. Para acompanhar um alerta real do início ao relatório, use o [laboratório do primeiro incidente](docs/FIRST_INCIDENT.md). Ele configura Prometheus, Loki e Alertmanager em uma rede Docker própria.
+### 3. Abra o OpsWatch
 
-Use `docker compose ps` e `docker compose logs --tail 100 opswatch` para diagnosticar a inicialização. Para encerrar e preservar os dados, use `docker compose stop`. Guarde a senha do banco em local privado para reutilizá-la com o mesmo volume. Para usar outra porta, configure `OPSWATCH_PORT` e acesse a origem correspondente. [Desenvolvimento local](docs/LOCAL_DEVELOPMENT.md)
+- **Demonstração rápida.** Navegue pelas telas de serviços, alertas, incidentes e investigações com dados fictícios. [Abrir demonstração local](http://127.0.0.1:8080/demo/)
+- **Instalação própria.** Crie o primeiro administrador no assistente. Copie o valor de `OPSWATCH_BOOTSTRAP_TOKEN` do arquivo `.env` para o campo de código de instalação. [Abrir assistente local](http://127.0.0.1:8080/)
+- **Primeiro incidente.** Gere métricas, logs e alertas reais de uma API de exemplo. [Seguir o guia do laboratório](docs/FIRST_INCIDENT.md)
+
+Use `docker compose stop` para parar e `docker compose up -d --wait` para voltar. Guarde o `.env` em privado para reutilizar o mesmo banco. Se a aplicação não abrir, rode `docker compose ps` e `docker compose logs --tail 100 opswatch`. Se a porta 8080 estiver ocupada, adicione `OPSWATCH_PORT=8081` ao `.env` e use a nova porta nos endereços. [Desenvolvimento local](docs/LOCAL_DEVELOPMENT.md)
 
 ## Tour visual
 
