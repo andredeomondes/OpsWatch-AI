@@ -275,15 +275,18 @@ a.primary-cell:hover { color:var(--accent); }
 /* ───────────── Setup ───────────── */
 .setup { position:relative; z-index:1; min-height:100dvh; display:grid; grid-template-columns:minmax(260px,.85fr) minmax(420px,1.15fr); }
 .setup-aside { padding:44px; border-right:1px solid var(--line); background:var(--glass); box-shadow:var(--glass-hi); -webkit-backdrop-filter:var(--blur); backdrop-filter:var(--blur); display:flex; flex-direction:column; }
-.setup-main { padding:44px; display:flex; align-items:flex-start; justify-content:center; }
-.setup-content { width:min(660px,100%); }
-.setup-brand { padding:0; border:0; }
+.setup-main { padding:44px; display:flex; align-items:center; justify-content:center; }
+.setup-content { width:min(520px,100%); padding:32px; background:var(--glass); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--glass-hi); -webkit-backdrop-filter:var(--blur); backdrop-filter:var(--blur); }
+.setup-brand { padding:0; border:0; justify-content:space-between; }
 .setup-intro { margin:auto 0; max-width:320px; }
 .setup-intro h1 { font-size:30px; font-weight:600; letter-spacing:-.04em; line-height:1.15; margin:10px 0 12px; }
 .setup-intro p { line-height:1.7; }
 .mode-notice { margin:12px 0 18px; }
 .mode-notice a:not(.btn) { color:var(--text); text-decoration:underline; text-underline-offset:3px; }
 .access-fields { border:0; padding:0; margin:0; min-width:0; }
+.setup-content .access-fields .input { height:44px; width:100%; }
+.setup-content .head-actions { gap:12px; margin-top:24px; }
+.setup-content .head-actions .btn { min-height:44px; }
 .catalog-filter { display:flex; align-items:center; gap:8px; margin:0 0 12px; color:var(--secondary); }
 .catalog-steps { padding-inline-start:20px; line-height:1.6; }
 .catalog-steps li + li { margin-top:8px; }
@@ -368,6 +371,7 @@ a.primary-cell:hover { color:var(--accent); }
  .setup-aside { padding:22px 20px 0; border:0; background:transparent; backdrop-filter:none; box-shadow:none; }
  .setup-aside .setup-copy { display:none; }
  .setup-main { padding:25px 20px 40px; }
+ .setup-content { padding:24px; }
  .form-grid { grid-template-columns:1fr; }
  .form-field.full { grid-column:auto; }
  /* Tabelas viram cartões: cada célula mostra o nome da coluna */

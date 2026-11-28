@@ -69,7 +69,7 @@ function AccessForm({ setup, onSignedIn, onConflict }: {
     <fieldset className="form-grid access-fields" disabled={isSubmitting}>
      {setup && <label className="form-field full">Nome<input className="input" autoComplete="name" required maxLength={120} {...form.register('name')} /></label>}
      <label className="form-field full">E-mail<input className="input" type="email" autoComplete="username" required maxLength={254} {...form.register('email')} /></label>
-     <label className="form-field">Senha<input className="input" type="password" autoComplete={setup ? 'new-password' : 'current-password'} required minLength={setup ? 12 : undefined} maxLength={512} {...form.register('password')} /></label>
+     <label className={`form-field${setup ? '' : ' full'}`}>Senha<input className="input" type="password" autoComplete={setup ? 'new-password' : 'current-password'} required minLength={setup ? 12 : undefined} maxLength={512} {...form.register('password')} /></label>
      {setup && <>
       <label className="form-field">Confirmar senha<input className="input" type="password" autoComplete="new-password" required {...form.register('confirm')} />
        {errors.confirm && <span role="alert">{errors.confirm.message}</span>}
